@@ -31,6 +31,7 @@ public class Main {
     // Uncomment this block to pass the first stage
 
     if (fileContents.length() > 0) {
+      boolean hasError = false;
        for (char c : fileContents.toCharArray()) {
         switch (c) {
           case '(': 
@@ -67,17 +68,24 @@ public class Main {
               System.out.println("SLASH / null"); 
               break;
           case '$': 
-              System.out.println("Error: Unexpected character: $"); 
+              System.out.println("[line 1] Error: Unexpected character: $");
+              hasError = true; 
               break;
           case '#': 
-              System.out.println("Error: Unexpected character: #"); 
+              System.out.println("[line 1] Error: Unexpected character: #"); 
+              hasError = true;
               break;
           default:
               // Ignore or handle any other characters as needed
               break;
         }
       }
-        System.out.println("EOF  null");
+      if(hasError)
+        System.exit(65);
+      else 
+        System.exit(0);
+        
+      System.out.println("EOF  null");
     }
     else {
       System.out.println("EOF  null"); // Placeholder, replace this line when implementing the scanner
