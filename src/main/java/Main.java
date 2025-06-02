@@ -29,9 +29,15 @@ public class Main {
     }
 
     // Uncomment this block to pass the first stage
-    // 
+
     if (fileContents.length() > 0) {
-      throw new RuntimeException("Scanner not implemented");
+        for(char c : fileContents.toCharArray()){
+          if(c == '(')
+            System.out.println("Left_Paren ( null");
+          else if(c ==')')
+            System.out.println("Right_Paren ) null");
+        }
+        System.out.println("EOF  null");
     } else {
       System.out.println("EOF  null"); // Placeholder, replace this line when implementing the scanner
     }
