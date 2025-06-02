@@ -37,9 +37,9 @@ public class Main {
           else if(c ==')')
             System.out.println("RIGHT_PAREN ) null");
           else if(c =='{')
-            System.out.println("LEFT_BRACES { null");
+            System.out.println("LEFT_BRACE { null");
           else if(c =='}')
-            System.out.println("RIGHT_BRACES } null");
+            System.out.println("RIGHT_BRACE } null");
         }
         System.out.println("EOF  null");
     }
