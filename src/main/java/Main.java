@@ -40,6 +40,20 @@ public class Main {
             System.out.println("LEFT_BRACE { null");
           else if(c =='}')
             System.out.println("RIGHT_BRACE } null");
+          else if(c =='*')
+            System.out.println("STAR * null");
+          else if(c =='.')
+            System.out.println("DOT . null");
+          else if(c ==',')
+            System.out.println("COMMA , null");
+          else if(c =='+')
+            System.out.println("PLUS + null");
+          else if(c =='-')
+            System.out.println("MINUS - null");
+          else if(c ==';')
+            System.out.println("SEMICOLON ; null");
+          else if(c =='/')
+            System.out.println("SLASH / null");
         }
         System.out.println("EOF  null");
     }
