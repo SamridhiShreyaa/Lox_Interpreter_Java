@@ -32,8 +32,13 @@ public class Main {
 
     if (fileContents.length() > 0) {
       boolean hasError = false;
+      int line = 0;
        for (char c : fileContents.toCharArray()) {
-        switch (c) {
+        if (c == '\n') {
+            line++;
+            continue; 
+          }
+        switch (c) { 
           case '(': 
               System.out.println("LEFT_PAREN ( null"); 
               break;
@@ -68,11 +73,11 @@ public class Main {
               System.out.println("SLASH / null"); 
               break;
           case '$': 
-              System.out.println("[line 1] Error: Unexpected character: $");
+              System.out.println("[line " +line+ "] Error: Unexpected character: $");
               hasError = true; 
               break;
           case '#': 
-              System.out.println("[line 1] Error: Unexpected character: #"); 
+              System.out.println("[line " +line+ "] Error: Unexpected character: #"); 
               hasError = true;
               break;
           default:
