@@ -33,12 +33,13 @@ public class Main {
     if (fileContents.length() > 0) {
         for(char c : fileContents.toCharArray()){
           if(c == '(')
-            System.out.println("Left_Paren ( null");
+            System.out.println("LEFT_PAREN ( null");
           else if(c ==')')
-            System.out.println("Right_Paren ) null");
+            System.out.println("RIGHT_PAREN ) null");
         }
         System.out.println("EOF  null");
-    } else {
+    }
+    else {
       System.out.println("EOF  null"); // Placeholder, replace this line when implementing the scanner
     }
   }
