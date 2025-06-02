@@ -32,7 +32,7 @@ public class Main {
 
     if (fileContents.length() > 0) {
       boolean hasError = false;
-      int line = 0;
+      int line = 1;
        for (char c : fileContents.toCharArray()) {
         if (c == '\n') {
             line++;
@@ -73,19 +73,19 @@ public class Main {
               System.out.println("SLASH / null"); 
               break;
           case '$': 
-              System.out.println("[line " +line+ "] Error: Unexpected character: $");
+              System.err.println("[line " +line+ "] Error: Unexpected character: $");
               hasError = true; 
               break;
           case '#': 
-              System.out.println("[line " +line+ "] Error: Unexpected character: #"); 
+              System.err.println("[line " +line+ "] Error: Unexpected character: #"); 
               hasError = true;
               break;
           case '@': 
-              System.out.println("[line " +line+ "] Error: Unexpected character: @"); 
+              System.err.println("[line " +line+ "] Error: Unexpected character: @"); 
               hasError = true;
               break;
           case '%': 
-              System.out.println("[line " +line+ "] Error: Unexpected character: %"); 
+              System.err.println("[line " +line+ "] Error: Unexpected character: %"); 
               hasError = true;
               break;
           default:
@@ -94,13 +94,12 @@ public class Main {
         }
       }
       
+      System.out.println("EOF  null");
+
       if(hasError)
         System.exit(65);
       else 
         System.exit(0);
-        
-      System.out.println("EOF  null");
-
       
     }
     else {
