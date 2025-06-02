@@ -31,30 +31,52 @@ public class Main {
     // Uncomment this block to pass the first stage
 
     if (fileContents.length() > 0) {
-        for(char c : fileContents.toCharArray()){
-          if(c == '(')
-            System.out.println("LEFT_PAREN ( null");
-          else if(c ==')')
-            System.out.println("RIGHT_PAREN ) null");
-          else if(c =='{')
-            System.out.println("LEFT_BRACE { null");
-          else if(c =='}')
-            System.out.println("RIGHT_BRACE } null");
-          else if(c =='*')
-            System.out.println("STAR * null");
-          else if(c =='.')
-            System.out.println("DOT . null");
-          else if(c ==',')
-            System.out.println("COMMA , null");
-          else if(c =='+')
-            System.out.println("PLUS + null");
-          else if(c =='-')
-            System.out.println("MINUS - null");
-          else if(c ==';')
-            System.out.println("SEMICOLON ; null");
-          else if(c =='/')
-            System.out.println("SLASH / null");
+       for (char c : fileContents.toCharArray()) {
+        switch (c) {
+          case '(': 
+              System.out.println("LEFT_PAREN ( null"); 
+              break;
+          case ')': 
+              System.out.println("RIGHT_PAREN ) null"); 
+              break;
+          case '{': 
+              System.out.println("LEFT_BRACE { null"); 
+              break;
+          case '}': 
+              System.out.println("RIGHT_BRACE } null"); 
+              break;
+          case '*': 
+              System.out.println("STAR * null"); 
+              break;
+          case '.': 
+              System.out.println("DOT . null"); 
+              break;
+          case ',': 
+              System.out.println("COMMA , null"); 
+              break;
+          case '+': 
+              System.out.println("PLUS + null"); 
+              break;
+          case '-': 
+              System.out.println("MINUS - null"); 
+              break;
+          case ';': 
+              System.out.println("SEMICOLON ; null"); 
+              break;
+          case '/': 
+              System.out.println("SLASH / null"); 
+              break;
+          case '$': 
+              System.out.println("Error: Unexpected character: $"); 
+              break;
+          case '#': 
+              System.out.println("Error: Unexpected character: #"); 
+              break;
+          default:
+              // Ignore or handle any other characters as needed
+              break;
         }
+      }
         System.out.println("EOF  null");
     }
     else {
