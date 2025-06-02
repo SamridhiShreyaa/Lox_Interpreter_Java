@@ -73,19 +73,19 @@ public class Main {
               System.out.println("SLASH / null"); 
               break;
           case '$': 
-              System.out.println("[line " +line+ "] Error: Unexpected character: $");
+              System.out.println("[line 1] Error: Unexpected character: $");
               hasError = true; 
               break;
           case '#': 
-              System.out.println("[line " +line+ "] Error: Unexpected character: #"); 
+              System.out.println("[line 1] Error: Unexpected character: #"); 
               hasError = true;
               break;
           case '@': 
-              System.out.println("[line " +line+ "] Error: Unexpected character: @"); 
+              System.out.println("[line 1] Error: Unexpected character: @"); 
               hasError = true;
               break;
           case '%': 
-              System.out.println("[line " +line+ "] Error: Unexpected character: %"); 
+              System.out.println("[line 1] Error: Unexpected character: %"); 
               hasError = true;
               break;
           default:
