@@ -40,6 +40,14 @@ public class Main {
             continue; 
           }
         switch (c) { 
+          case '!':
+              if( i+1 < fileContents.length() && fileContents.charAt(i+1) == '='){
+                  System.out.println("BANG_EQUAL != null");
+                  i++;
+              }
+              else
+                  System.out.println("BANG ! null");
+              break;
           case '=':
               if( i+1 < fileContents.length() && fileContents.charAt(i+1) == '='){
                   System.out.println("EQUAL_EQUAL == null");
