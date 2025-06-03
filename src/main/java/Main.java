@@ -33,12 +33,21 @@ public class Main {
     if (fileContents.length() > 0) {
       boolean hasError = false;
       int line = 1;
-       for (char c : fileContents.toCharArray()) {
+      for (int i = 0; i < fileContents.length(); i++) {
+        char c = fileContents.charAt(i);
         if (c == '\n') {
             line++;
             continue; 
           }
         switch (c) { 
+          case '=':
+              if( i+1 < fileContents.length() && fileContents.charAt(i+1) == '='){
+                  System.out.println("EQUAL_EQUAL == null");
+                  i++;
+              }
+              else
+                  System.out.println("EQUAL = null");
+              break;
           case '(': 
               System.out.println("LEFT_PAREN ( null"); 
               break;
