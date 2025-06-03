@@ -56,6 +56,22 @@ public class Main {
               else
                   System.out.println("EQUAL = null");
               break;
+          case '>':
+              if( i+1 < fileContents.length() && fileContents.charAt(i+1) == '='){
+                  System.out.println("GREATER_EQUAL >= null");
+                  i++;
+              }
+              else
+                  System.out.println("GREATER > null");
+              break;
+          case '<':
+              if( i+1 < fileContents.length() && fileContents.charAt(i+1) == '='){
+                  System.out.println("LESS_EQUAL <= null");
+                  i++;
+              }
+              else
+                  System.out.println("LESS < null");
+              break;
           case '(': 
               System.out.println("LEFT_PAREN ( null"); 
               break;
