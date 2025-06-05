@@ -29,8 +29,7 @@ public class Main {
     }
 
     // Uncomment this block to pass the first stage
-    boolean hasError = false;
-
+      boolean hasError = false;
       int line = 1;
       for (int i = 0; i < fileContents.length(); i++) {
         char c = fileContents.charAt(i);
@@ -110,6 +109,9 @@ public class Main {
                   while(i < fileContents.length() && fileContents.charAt(i) != '\n'){
                     i++;
                   }
+                if (i < fileContents.length() && fileContents.charAt(i) == '\n') {
+                    line++; // Count the newline at the end of comment
+                    }
               }
               else
                 System.out.println("SLASH / null"); 
