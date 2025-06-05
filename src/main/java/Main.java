@@ -35,13 +35,14 @@ public class Main {
       for (int i = 0; i < fileContents.length(); i++) {
         char c = fileContents.charAt(i);
 
-        if (c == '\n') {
-            line++;
-            continue; 
-          }
-
         switch (c) { 
-          
+          case '\n':
+            line++;
+            break;
+          case ' ':
+          case '\r':
+          case '\t':
+                break;
           case '!':
               if( i+1 < fileContents.length() && fileContents.charAt(i+1) == '='){
                   System.out.println("BANG_EQUAL != null");
