@@ -29,9 +29,8 @@ public class Main {
     }
 
     // Uncomment this block to pass the first stage
+    boolean hasError = false;
 
-    if (fileContents.length() > 0) {
-      boolean hasError = false;
       int line = 1;
       for (int i = 0; i < fileContents.length(); i++) {
         char c = fileContents.charAt(i);
@@ -130,17 +129,12 @@ public class Main {
               break;
         }
       }
-      
-      System.out.println("EOF  null");
+    
+    System.out.println("EOF  null");
 
       if(hasError)
         System.exit(65);
       else 
         System.exit(0);
-      
-    }
-    else {
-      System.out.println("EOF  null"); // Placeholder, replace this line when implementing the scanner
-    }
   }
 }
