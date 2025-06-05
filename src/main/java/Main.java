@@ -103,7 +103,11 @@ public class Main {
               System.out.println("SEMICOLON ; null"); 
               break;
           case '/': 
-              System.out.println("SLASH / null"); 
+              if( i+1 < fileContents.length() && fileContents.charAt(i+1) == '/'){
+                  break;
+              }
+              else
+                System.out.println("SLASH / null"); 
               break;
           case '$': 
               System.err.println("[line " +line+ "] Error: Unexpected character: $");
