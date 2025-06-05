@@ -39,6 +39,11 @@ public class Main {
             continue; 
           }
         switch (c) { 
+          case ' ':
+            if(i+2 <fileContents.length() && fileContents.charAt(i+1) == ' ' && fileContents.charAt(i+2) == ' ')
+                i=i+2;
+            else
+                i++;
           case '!':
               if( i+1 < fileContents.length() && fileContents.charAt(i+1) == '='){
                   System.out.println("BANG_EQUAL != null");
