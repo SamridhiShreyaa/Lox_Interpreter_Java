@@ -76,13 +76,14 @@ public class Main {
               break;
           case '"':
               int start = i+1;
-              while( i+1< fileContents.length() && fileContents.charAt(i) != '"' && fileContents.charAt(i)== '\n')
-                  i++;
-              if( i+1 >= fileContents.length() || fileContents.charAt(i+1) == '\n')
+              int j = start;
+              while( j < fileContents.length() && fileContents.charAt(j) != '"' && fileContents.charAt(j)== '\n')
+                  j++;
+              if( j >= fileContents.length() || fileContents.charAt(j) == '\n')
                     System.err.println("[line " +line+ "] Error: Unterminated string.");
-              String value = fileContents.substring(start, i + 1); // exclude the quotes
+              String value = fileContents.substring(start, j); // exclude the quotes
               System.out.println("STRING \"" + value + "\" " + value);
-              i += 1;
+              i = j;
               break;
           case '(': 
               System.out.println("LEFT_PAREN ( null"); 
