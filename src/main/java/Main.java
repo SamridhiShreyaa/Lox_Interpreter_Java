@@ -77,10 +77,13 @@ public class Main {
           case '"':
               int start = i+1;
               int j = start;
-              while( j < fileContents.length() && fileContents.charAt(j) != '"' && fileContents.charAt(j)== '\n')
+              while( j < fileContents.length() && fileContents.charAt(j) != '"' && fileContents.charAt(j) != '\n')
                   j++;
-              if( j >= fileContents.length() || fileContents.charAt(j) == '\n')
+              if( j >= fileContents.length() || fileContents.charAt(j) == '\n'){
                     System.err.println("[line " +line+ "] Error: Unterminated string.");
+                    hasError = true;
+                    break;
+              }
               String value = fileContents.substring(start, j); // exclude the quotes
               System.out.println("STRING \"" + value + "\" " + value);
               i = j;
