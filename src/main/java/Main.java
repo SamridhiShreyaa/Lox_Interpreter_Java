@@ -74,6 +74,15 @@ public class Main {
               else
                   System.out.println("LESS < null");
               break;
+          case '"':
+              int start = i+1;
+              while( i+1< fileContents.length() && fileContents.charAt(i) != '"' && fileContents.charAt(i)== '\n')
+                  i++;
+              if( i+1 >= fileContents.length() || fileContents.charAt(i+1) == '\n')
+                    System.err.println("[line " +line+ "] Error: Unterminated string.");
+              System.out.println(fileContents.substring(start, i + 1));
+              i += 1;
+              break;
           case '(': 
               System.out.println("LEFT_PAREN ( null"); 
               break;
