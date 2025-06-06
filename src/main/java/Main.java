@@ -80,7 +80,8 @@ public class Main {
                   i++;
               if( i+1 >= fileContents.length() || fileContents.charAt(i+1) == '\n')
                     System.err.println("[line " +line+ "] Error: Unterminated string.");
-              System.out.println(fileContents.substring(start, i + 1));
+              String value = fileContents.substring(start, i + 1); // exclude the quotes
+              System.out.println("STRING \"" + value + "\" " + value);
               i += 1;
               break;
           case '(': 
