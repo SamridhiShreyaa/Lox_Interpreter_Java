@@ -74,7 +74,7 @@ public class Main {
               else
                   System.out.println("LESS < null");
               break;
-          case '"':
+          case '"':{
               int start = i+1;
               int j = start;
               while( j < fileContents.length() && fileContents.charAt(j) != '"' && fileContents.charAt(j) != '\n')
@@ -84,10 +84,11 @@ public class Main {
                     hasError = true;
                     break;
               }
-              String value = fileContents.substring(start, j); // exclude the quotes
+              String value = fileContents.substring(start, j); 
               System.out.println("STRING \"" + value + "\" " + value);
               i = j;
               break;
+            }
           case '(': 
               System.out.println("LEFT_PAREN ( null"); 
               break;
@@ -146,6 +147,32 @@ public class Main {
               System.err.println("[line " +line+ "] Error: Unexpected character: %"); 
               hasError = true;
               break;
+        case '0':
+        case '1':
+        case '2':
+        case '3':
+        case '4':
+        case '5':
+        case '6':
+        case '7':
+        case '8':
+        case '9':{
+              int start = i;
+              while (i < fileContents.length() && Character.isDigit(fileContents.charAt(i))) {
+                i++;
+              }
+              if( i<fileContents.length() && fileContents.charAt(i)=='.' && i+1 <fileContents.length() && Character.isDigit(fileContents.charAt(i+1))){
+                i++;
+                while (i < fileContents.length() && Character.isDigit(fileContents.charAt(i))) {
+                    i++;
+                }
+              }
+              String num = fileContents.substring(start, i);
+              double literalnum = Double.parseDouble(num);
+              System.out.println("NUMBER "+ num +" "+ literalnum);
+              i--;
+              break;
+            }
           default:
               // Ignore or handle any other characters as needed
               break;
