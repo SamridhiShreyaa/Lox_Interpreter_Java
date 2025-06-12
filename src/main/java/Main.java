@@ -114,6 +114,7 @@ public class Main {
               if( j >= fileContents.length() || fileContents.charAt(j) == '\n'){
                     System.err.println("[line " +line+ "] Error: Unterminated string.");
                     hasError = true;
+                    i = j - 1;
                     break;
               }
               String value = fileContents.substring(start, j); 
