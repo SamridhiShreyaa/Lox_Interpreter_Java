@@ -1,8 +1,28 @@
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-
+import java.util.Map;
+import java.util.HashMap;
 public class Main {
+  private static final Map<String, String> keywords = new HashMap<>();
+  static {
+    keywords.put("and", "AND");
+    keywords.put("class", "CLASS");
+    keywords.put("else", "ELSE");
+    keywords.put("false", "FALSE");
+    keywords.put("for", "FOR");
+    keywords.put("fun", "FUN");
+    keywords.put("if", "IF");
+    keywords.put("nil", "NIL");
+    keywords.put("or", "OR");
+    keywords.put("print", "PRINT");
+    keywords.put("return", "RETURN");
+    keywords.put("super", "SUPER");
+    keywords.put("this", "THIS");
+    keywords.put("true", "TRUE");
+    keywords.put("var", "VAR");
+    keywords.put("while", "WHILE");
+}
   public static void main(String[] args) {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     System.err.println("Logs from your program will appear here!");
@@ -27,13 +47,25 @@ public class Main {
       System.err.println("Error reading file: " + e.getMessage());
       System.exit(1);
     }
-
+    
     // Uncomment this block to pass the first stage
       boolean hasError = false;
       int line = 1;
       for (int i = 0; i < fileContents.length(); i++) {
         char c = fileContents.charAt(i);
-
+        if(Character.isLetter(c) || c == '_')
+        {
+          int start = i;
+          while(i < fileContents.length() && (Character.isLetterOrDigit(fileContents.charAt(i)) || fileContents.charAt(i) == '_'))
+            i++;
+          String text = fileContents.substring(start, i);
+          i--;
+          if(keywords.containsKey(text))
+            System.out.println(keywords.get(text) + " " + text + " null");
+          else
+            System.out.println("IDENTIFIER " + text + " null");
+          continue;
+        }
         switch (c) { 
           case '\n':
             line++;
