@@ -1,6 +1,8 @@
 package nox;
 
-import nox.parser.*;
+import nox.parser.Expr;
+import nox.parser.Parser;
+import nox.parser.LiteralParser;
 import nox.interpreter.*;
 
 import java.io.IOException;
