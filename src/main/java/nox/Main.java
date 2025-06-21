@@ -12,18 +12,18 @@ public class Main {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     System.err.println("Logs from your program will appear here!");
 
-    if (args.length < 1) {
-      System.err.println("Usage: ./your_program.sh tokenize <filename>");
+    if (args.length < 2) {
+      System.err.println("Usage: ./your_program.sh <command> what <filename>");
       System.exit(1);
     }
 
     String command = args[0];
     String filename = args[1];
 
-    if (!command.equals("tokenize")) {
-      System.err.println("Unknown command: " + command);
-      System.exit(1);
-    }
+    // if (!command.equals("tokenize")) {
+    //   System.err.println("Unknown command: " + command);
+    //   System.exit(1);
+    // }
 
     String fileContents = "";
     try {
@@ -46,6 +46,7 @@ public class Main {
             Interpreter interpreter = new Interpreter();
             Object result = interpreter.evaluate(expr);
             System.out.println(result == null ? "nil" : result.toString());
+            System.exit(0);
         } 
         else {
             System.err.println("Unknown command: " + command);
