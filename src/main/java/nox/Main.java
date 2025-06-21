@@ -1,12 +1,11 @@
 package nox;
+
+import nox.parser.*;
+import nox.interpreter.*;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-
-import nox.interpreter.Interpreter;
-import nox.parser.Expr;
-import nox.parser.LiteralParser;
-import nox.parser.Parser;
 
 public class Main {
   public static void main(String[] args) {
