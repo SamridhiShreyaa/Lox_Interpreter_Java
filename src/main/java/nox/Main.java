@@ -1,8 +1,6 @@
 package nox;
 
-import nox.parser.Expr;
-import nox.parser.Parser;
-import nox.parser.LiteralParser;
+import nox.parser.*;
 import nox.interpreter.*;
 
 import java.io.IOException;
@@ -14,7 +12,7 @@ public class Main {
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     System.err.println("Logs from your program will appear here!");
 
-    if (args.length < 2) {
+    if (args.length < 1) {
       System.err.println("Usage: ./your_program.sh tokenize <filename>");
       System.exit(1);
     }
@@ -42,12 +40,14 @@ public class Main {
             boolean error = scanner.tokenize(fileContents);
             System.out.println("EOF  null");
             System.exit(error ? 65 : 0);
-        } else if (command.equals("evaluate")) {
+        } 
+        else if (command.equals("evaluate")) {
             Expr expr = LiteralParser.parseLiteral(fileContents.trim());
             Interpreter interpreter = new Interpreter();
             Object result = interpreter.evaluate(expr);
             System.out.println(result == null ? "nil" : result.toString());
-        } else {
+        } 
+        else {
             System.err.println("Unknown command: " + command);
             System.exit(1);
         }
