@@ -2,13 +2,18 @@ package nox.parser;
 
 public class LiteralParser {
     public static Expr parseLiteral(String source) {
-        if(source.equals("true"))
+        switch (source) {
+        case "true":
             return new Expr.Literal(true);
-        if(source.equals("false"))
+        case "false":
             return new Expr.Literal(false);
-        if(source.equals("nil"))
+        case "nil":
             return new Expr.Literal(null);
-
+        default:
+            if(source.startsWith("\"") && source.endsWith("\"")){
+                String unquoted = source.substring(1, source.length()-1);
+                return new Expr.Literal(unquoted);
+            }
         try{
             if(source.contains("."))
                 return new Expr.Literal(Double.parseDouble(source));
@@ -19,4 +24,5 @@ public class LiteralParser {
             return new Expr.Literal("Unsupported literal");
         }
     }
+}
 }
