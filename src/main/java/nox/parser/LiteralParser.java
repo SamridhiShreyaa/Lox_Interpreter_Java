@@ -2,6 +2,9 @@ package nox.parser;
 
 public class LiteralParser {
     public static Expr parseLiteral(String source) {
+        while( source.startsWith("(") && source.endsWith(")")){
+            source = source.substring(1, source.length()-1);
+        }
         switch (source) {
         case "true":
             return new Expr.Literal(true);
@@ -10,7 +13,7 @@ public class LiteralParser {
         case "nil":
             return new Expr.Literal(null);
         default:
-            if(source.startsWith("\"") && source.endsWith("\"")){
+            if((source.startsWith("\"") && source.endsWith("\"")) ){
                 String unquoted = source.substring(1, source.length()-1);
                 return new Expr.Literal(unquoted);
             }
