@@ -10,4 +10,8 @@ public class Token {
         this.lexeme = lexeme;
         this.literal = literal;
     }
+    @Override
+    public String toString() {
+        return type + " " + lexeme + " " + literal;
+    }
 }
