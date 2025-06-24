@@ -5,6 +5,14 @@ public class LiteralParser {
         while( source.startsWith("(") && source.endsWith(")")){
             source = source.substring(1, source.length()-1);
         }
+        if(source.startsWith("!")){
+            Expr right = parseLiteral(source.substring(1).trim());
+            return new Expr.Unary(new Token("BANG", "!", null ), right);
+        }
+        if (source.startsWith("-")) {
+            Expr right = parseLiteral(source.substring(1).trim());
+            return new Expr.Unary(new Token("MINUS", "-", null), right);
+        }
         switch (source) {
         case "true":
             return new Expr.Literal(true);
