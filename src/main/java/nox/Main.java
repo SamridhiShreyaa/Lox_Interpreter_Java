@@ -45,7 +45,15 @@ public class Main {
             Expr expr = LiteralParser.parseLiteral(fileContents.trim());
             Interpreter interpreter = new Interpreter();
             Object result = interpreter.evaluate(expr);
-            System.out.println(result == null ? "nil" : result.toString());
+            if (result instanceof Double) {
+                double num = (Double) result;
+                if (num == (long) num)
+                    System.out.println(String.format("%d", (long) num));
+                else
+                    System.out.println(num);
+                } 
+            else 
+                System.out.println(result == null ? "nil" : result.toString());
             System.exit(0);
         } 
         else {

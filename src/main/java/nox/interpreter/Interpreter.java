@@ -13,14 +13,14 @@ public class Interpreter implements Expr.Visitor<Object> {
     public Object visitLiteralExpr(Expr.Literal expr) {
         Object value = expr.value;
 
-        if (value instanceof Double) {
-            double num = (Double) value;
-            if (num == (long) num) {
-                return String.format("%d", (long) num);
-            } else {
-                return String.format("%s", num);
-            }
-        }
+        // if (value instanceof Double) {
+        //     double num = (Double) value;
+        //     if (num == (long) num) {
+        //         return String.format("%d", (long) num);
+        //     } else {
+        //         return String.format("%s", num);
+        //     }
+        // }
         return value;
     }
 
