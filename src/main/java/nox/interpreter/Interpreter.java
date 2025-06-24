@@ -49,4 +49,18 @@ public class Interpreter implements Expr.Visitor<Object> {
         if (operand instanceof Double) return;
         throw new RuntimeException("Operand must be a number.");
     }
+
+    public static String stringify(Object object) {
+    if (object == null) return "nil";
+    if (object instanceof Double) {
+        double num = (Double) object;
+        if (num == (long) num) {
+            return String.format("%d", (long) num);
+        } else {
+            return String.format("%s", num);
+        }
+    }
+    return object.toString();
+}
+
 }
