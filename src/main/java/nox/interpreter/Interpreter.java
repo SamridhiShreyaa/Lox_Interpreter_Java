@@ -33,7 +33,7 @@ public class Interpreter implements Expr.Visitor<Object> {
                 return !isTruth(right);
             case "MINUS":
                 checkNumberOperand(expr.operator, right);
-                return -((double) right);
+                return -((Double) right);
         }
 
         return null;

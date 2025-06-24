@@ -2,18 +2,18 @@ package nox.parser;
 
 public class LiteralParser {
     public static Expr parseLiteral(String source) {
-        // Remove all outer parentheses
+        // Strip surrounding parentheses
         while (source.startsWith("(") && source.endsWith(")")) {
             source = source.substring(1, source.length() - 1).trim();
         }
 
-        // Handle '!' unary operator
+        // Handle logical NOT
         if (source.startsWith("!")) {
             Expr right = parseLiteral(source.substring(1).trim());
             return new Expr.Unary(new Token("BANG", "!", null), right);
         }
 
-        // Handle '-' unary operator
+        // Handle negative numbers
         if (source.startsWith("-")) {
             Expr right = parseLiteral(source.substring(1).trim());
             return new Expr.Unary(new Token("MINUS", "-", null), right);
@@ -21,12 +21,9 @@ public class LiteralParser {
 
         // Handle boolean and nil literals
         switch (source) {
-            case "true":
-                return new Expr.Literal(true);
-            case "false":
-                return new Expr.Literal(false);
-            case "nil":
-                return new Expr.Literal(null);
+            case "true": return new Expr.Literal(true);
+            case "false": return new Expr.Literal(false);
+            case "nil": return new Expr.Literal(null);
         }
 
         // Handle string literals
@@ -35,7 +32,7 @@ public class LiteralParser {
             return new Expr.Literal(unquoted);
         }
 
-        // Handle number literals (all as Double)
+        // Handle number literals (always use Double)
         try {
             return new Expr.Literal(Double.parseDouble(source));
         } catch (NumberFormatException e) {
