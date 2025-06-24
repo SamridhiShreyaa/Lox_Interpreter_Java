@@ -33,7 +33,7 @@ public class Interpreter implements Expr.Visitor<Object> {
                 return !isTruth(right);
             case "MINUS":
                 checkNumberOperand(expr.operator, right);
-                return -((Double) right);
+                return -((Number) right).doubleValue();
         }
 
         return null;
@@ -46,7 +46,7 @@ public class Interpreter implements Expr.Visitor<Object> {
     }
 
     private void checkNumberOperand(Token operator, Object operand) {
-        if (!(operand instanceof Double))
+        if (!(operand instanceof Number))
             throw new RuntimeException("Operand must be a number.");
     }
 

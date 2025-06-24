@@ -36,7 +36,7 @@ public class LiteralParser {
         try {
             return new Expr.Literal(Double.parseDouble(source));
         } catch (NumberFormatException e) {
-            return new Expr.Literal("Unsupported literal");
+            throw new RuntimeException("Unsupported literal: " + source);
         }
     }
 }
