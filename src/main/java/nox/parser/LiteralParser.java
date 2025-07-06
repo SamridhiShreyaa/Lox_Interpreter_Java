@@ -3,24 +3,30 @@ package nox.parser;
 public class LiteralParser {
     public static Expr parseLiteral(String source) {
         source = source.trim();
+        if (source.isEmpty()) {
+            throw new RuntimeException("Cannot parse empty expression.");
+        }
 
-        // Remove outermost parentheses if balanced
+        // Remove outermost parentheses only if they wrap the full expression
         while (source.startsWith("(") && source.endsWith(")")) {
             int depth = 0;
-            boolean balanced = true;
+            boolean wrapsEntire = true;
             for (int i = 0; i < source.length(); i++) {
                 char c = source.charAt(i);
-                if (c == '(') depth++;
-                else if (c == ')') depth--;
+                if (c == '(') 
+                    depth++;
+                else if (c == ')') 
+                    depth--;
                 if (depth == 0 && i < source.length() - 1) {
-                    balanced = false;
+                    wrapsEntire = false;
                     break;
                 }
             }
-            if (!balanced) break;
-            source = source.substring(1, source.length() - 1).trim();
+            if (wrapsEntire) 
+                source = source.substring(1, source.length() - 1).trim();
+            else 
+                break;
         }
-
 
         // Step 1: Binary operator split (lowest precedence: left-to-right)
         // First split on + or -
