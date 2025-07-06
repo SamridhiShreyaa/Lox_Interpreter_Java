@@ -10,16 +10,17 @@ public class LiteralParser {
         }
 
         // Step 1: Binary operator split (lowest precedence: left-to-right)
-        int splitIndex = findSplitIndex(source);
-        if (splitIndex != -1) {
-            String leftPart = source.substring(0, splitIndex).trim();
-            String op = String.valueOf(source.charAt(splitIndex));
-            String rightPart = source.substring(splitIndex + 1).trim();
+        String[] ops = { "+", "-", "*", "/" };
+        for (String op : ops){
+            int splitIndex = findSplitIndex(source, op);
+            if (splitIndex != -1) {
+                String leftPart = source.substring(0, splitIndex).trim();
+                String rightPart = source.substring(splitIndex + 1).trim();
+                Expr left = parseLiteral(leftPart);
+                Expr right = parseLiteral(rightPart);
 
-            Expr left = parseLiteral(leftPart);
-            Expr right = parseLiteral(rightPart);
-
-            return new Expr.Binary(left, new Token(op, op, null), right);
+                return new Expr.Binary(left, new Token(opToType(op), op, null), right);
+            }
         }
 
         // Step 2: Unary operators
@@ -53,14 +54,25 @@ public class LiteralParser {
         }
     }
 
+    private static String opToType(String op) {
+    switch (op) {
+        case "+": return "PLUS";
+        case "-": return "MINUS";
+        case "*": return "STAR";
+        case "/": return "SLASH";
+        default: return "UNKNOWN";
+    }
+}
     // Finds the first top-level * or / (ignores nested parentheses)
-    private static int findSplitIndex(String source) {
+    private static int findSplitIndex(String source, String op) {
         int depth = 0;
         for (int i = 0; i < source.length(); i++) {
             char c = source.charAt(i);
-            if (c == '(') depth++;
-            else if (c == ')') depth--;
-            else if ((c == '*' || c == '/' ||  c == '+' || c == '-') && depth == 0) {
+            if (c == '(') 
+                depth++;
+            else if (c == ')')
+                 depth--;
+            else if (source.startsWith(op, i) && depth == 0) {
                 return i;
             }
         }
