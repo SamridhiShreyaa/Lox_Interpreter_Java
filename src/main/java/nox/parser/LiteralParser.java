@@ -4,10 +4,23 @@ public class LiteralParser {
     public static Expr parseLiteral(String source) {
         source = source.trim();
 
-        // Strip outermost parentheses
+        // Remove outermost parentheses if balanced
         while (source.startsWith("(") && source.endsWith(")")) {
+            int depth = 0;
+            boolean balanced = true;
+            for (int i = 0; i < source.length(); i++) {
+                char c = source.charAt(i);
+                if (c == '(') depth++;
+                else if (c == ')') depth--;
+                if (depth == 0 && i < source.length() - 1) {
+                    balanced = false;
+                    break;
+                }
+            }
+            if (!balanced) break;
             source = source.substring(1, source.length() - 1).trim();
         }
+
 
         // Step 1: Binary operator split (lowest precedence: left-to-right)
         String[] ops = { "+", "-", "*", "/" };
