@@ -44,13 +44,13 @@ public class Interpreter implements Expr.Visitor<Object> {
         Object left = evaluate(expr.left);
         Object right = evaluate(expr.right);
         switch (expr.operator.type){
-            case "*":
+            case "STAR":
                 return (Double)left * (Double)right;
-            case "/":
+            case "SLASH":
                 return (Double)left / (Double)right;
-            case "+":
+            case "PLUS":
                 return (Double)left + (Double)right;
-            case "-":
+            case "MINUS":
                 return (Double)left - (Double)right;
         }
         return null;
