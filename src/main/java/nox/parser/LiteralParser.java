@@ -8,24 +8,8 @@ public class LiteralParser {
         }
 
         // Remove outermost parentheses only if they wrap the full expression
-        while (source.startsWith("(") && source.endsWith(")")) {
-            int depth = 0;
-            boolean wrapsEntire = true;
-            for (int i = 0; i < source.length(); i++) {
-                char c = source.charAt(i);
-                if (c == '(') 
-                    depth++;
-                else if (c == ')') 
-                    depth--;
-                if (depth == 0 && i < source.length() - 1) {
-                    wrapsEntire = false;
-                    break;
-                }
-            }
-            if (wrapsEntire) 
-                source = source.substring(1, source.length() - 1).trim();
-            else 
-                break;
+        while (isWrappedInParens(source)) {
+            source = source.substring(1, source.length() - 1).trim();
         }
 
         // Step 1: Binary operator split (lowest precedence: left-to-right)
@@ -106,4 +90,18 @@ public class LiteralParser {
             default: return "UNKNOWN";
         }
     }
+
+        private static boolean isWrappedInParens(String source) {
+            if (!source.startsWith("(") || !source.endsWith(")")) return false;
+            int depth = 0;
+            for (int i = 0; i < source.length(); i++) {
+                char c = source.charAt(i);
+                if (c == '(') depth++;
+                else if (c == ')') depth--;
+                if (depth == 0 && i < source.length() - 1) {
+                    return false; // inner expr ends before last )
+                }
+            }
+            return depth == 0; // fully balanced and wraps the whole string
+        }
 }
