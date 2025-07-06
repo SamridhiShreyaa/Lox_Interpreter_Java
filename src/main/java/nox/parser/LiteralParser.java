@@ -60,7 +60,7 @@ public class LiteralParser {
             char c = source.charAt(i);
             if (c == '(') depth++;
             else if (c == ')') depth--;
-            else if ((c == '*' || c == '/') && depth == 0) {
+            else if ((c == '*' || c == '/' ||  c == '+' || c == '-') && depth == 0) {
                 return i;
             }
         }

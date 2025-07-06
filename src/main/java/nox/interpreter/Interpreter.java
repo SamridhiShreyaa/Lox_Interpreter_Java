@@ -48,6 +48,10 @@ public class Interpreter implements Expr.Visitor<Object> {
                 return (Double)left * (Double)right;
             case "/":
                 return (Double)left / (Double)right;
+            case "+":
+                return (Double)left + (Double)right;
+            case "-":
+                return (Double)left - (Double)right;
         }
         return null;
     }
