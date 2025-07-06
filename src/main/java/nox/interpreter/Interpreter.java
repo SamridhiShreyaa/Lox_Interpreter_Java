@@ -12,15 +12,6 @@ public class Interpreter implements Expr.Visitor<Object> {
     @Override
     public Object visitLiteralExpr(Expr.Literal expr) {
         Object value = expr.value;
-
-        // if (value instanceof Double) {
-        //     double num = (Double) value;
-        //     if (num == (long) num) {
-        //         return String.format("%d", (long) num);
-        //     } else {
-        //         return String.format("%s", num);
-        //     }
-        // }
         return value;
     }
 
@@ -38,17 +29,26 @@ public class Interpreter implements Expr.Visitor<Object> {
 
         return null;
     }
-
     private boolean isTruth(Object value) {
         if (value == null) return false;
         if (value instanceof Boolean) return (Boolean) value;
         return true;
     }
-
     private void checkNumberOperand(Token operator, Object operand) {
         if (!(operand instanceof Number))
             throw new RuntimeException("Operand must be a number.");
     }
 
-    
+    @Override
+    public Object visitBinaryExpr(Expr.Binary expr){
+        Object left = evaluate(expr.left);
+        Object right = evaluate(expr.right);
+        switch (expr.operator.type){
+            case "STAR":
+                return (Double)left * (Double)right;
+            case "SLASH":
+                return (Double)left / (Double)right;
+        }
+        return null;
+    }
 }
