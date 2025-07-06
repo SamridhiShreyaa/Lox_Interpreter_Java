@@ -51,26 +51,13 @@ public class Interpreter implements Expr.Visitor<Object> {
         double leftVal = ((Number) left).doubleValue();
         double rightVal = ((Number) right).doubleValue();
         switch (expr.operator.type){
-            case "*":
+            case "STAR":
                 return (Double)leftVal * (Double)rightVal;
-            case "/":
+            case "SLASH":
                 return (Double)leftVal / (Double)rightVal;
-            case "+":
-                if (left instanceof Double && right instanceof Double) {
-                return (double)right + (double)left;
-              }
-              /* if(left instanceof Integer && right instanceof Integer){
-                   return (int) right + (int) left;
-               }
-               if(left instanceof Token && right instanceof Token) {
-                   return (int) ((Token) left).getValue() + (int) ((Token)
-               right).getValue();
-               }*/
-              if (left instanceof String && right instanceof String) {
-                return (String)left + (String)right;
-              }
-              break;
-            case "-":
+            case "PLUS":
+                return (Double)leftVal + (Double)rightVal;
+            case "MINUS":
                 return (Double)leftVal - (Double)rightVal;
         }
         return null;
