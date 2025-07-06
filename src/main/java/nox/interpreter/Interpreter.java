@@ -30,8 +30,10 @@ public class Interpreter implements Expr.Visitor<Object> {
         return null;
     }
     private boolean isTruth(Object value) {
-        if (value == null) return false;
-        if (value instanceof Boolean) return (Boolean) value;
+        if (value == null) 
+            return false;
+        if (value instanceof Boolean) 
+            return (Boolean) value;
         return true;
     }
     private void checkNumberOperand(Token operator, Object operand) {
@@ -43,15 +45,20 @@ public class Interpreter implements Expr.Visitor<Object> {
     public Object visitBinaryExpr(Expr.Binary expr){
         Object left = evaluate(expr.left);
         Object right = evaluate(expr.right);
+        if (!(left instanceof Number) || !(right instanceof Number)) {
+            throw new RuntimeException("Operands must be numbers.");
+        }      
+        double leftVal = ((Number) left).doubleValue();
+        double rightVal = ((Number) right).doubleValue();
         switch (expr.operator.type){
             case "*":
-                return (Double)left * (Double)right;
+                return (Double)leftVal * (Double)rightVal;
             case "/":
-                return (Double)left / (Double)right;
+                return (Double)leftVal / (Double)rightVal;
             case "+":
-                return (Double)left + (Double)right;
+                return (Double)leftVal + (Double)rightVal;
             case "-":
-                return (Double)left - (Double)right;
+                return (Double)leftVal - (Double)rightVal;
         }
         return null;
     }
