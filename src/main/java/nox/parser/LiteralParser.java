@@ -23,18 +23,23 @@ public class LiteralParser {
 
 
         // Step 1: Binary operator split (lowest precedence: left-to-right)
-        String[] ops = { "+", "-", "*", "/" };
-        for (String op : ops){
-            int splitIndex = findSplitIndex(source, op);
+        // First split on + or -
+        int splitIndex = findSplitIndex(source, new char[]{'+', '-'});
+        if (splitIndex == -1) {
+            // If not found, split on * or /
+            splitIndex = findSplitIndex(source, new char[]{'*', '/'});
+        }
             if (splitIndex != -1) {
                 String leftPart = source.substring(0, splitIndex).trim();
                 String rightPart = source.substring(splitIndex + 1).trim();
                 Expr left = parseLiteral(leftPart);
                 Expr right = parseLiteral(rightPart);
+                char operatorChar = source.charAt(splitIndex);
+                String op = String.valueOf(operatorChar);
 
-                return new Expr.Binary(left, new Token(opToType(op), op, null), right);
+                return new Expr.Binary(left, new Token(opToType(op), String.valueOf(op), null), right);
             }
-        }
+        
 
         // Step 2: Unary operators
         if (source.startsWith("!")) {
@@ -67,28 +72,32 @@ public class LiteralParser {
         }
     }
 
-    private static String opToType(String op) {
-    switch (op) {
-        case "+": return "PLUS";
-        case "-": return "MINUS";
-        case "*": return "STAR";
-        case "/": return "SLASH";
-        default: return "UNKNOWN";
-    }
-}
     // Finds the first top-level * or / (ignores nested parentheses)
-    private static int findSplitIndex(String source, String op) {
+    private static int findSplitIndex(String source, char[] ops) {
         int depth = 0;
-        for (int i = 0; i < source.length(); i++) {
+        for (int i = source.length() - 1; i >= 0; i--) {
             char c = source.charAt(i);
             if (c == '(') 
                 depth++;
             else if (c == ')')
                  depth--;
-            else if (source.startsWith(op, i) && depth == 0) {
-                return i;
+            else if (depth == 0) {
+                for (char op : ops) {
+                    if (c == op) 
+                        return i;
+                }
             }
         }
         return -1;
+    }
+
+    private static String opToType(String op) {
+        switch (op) {
+            case "+": return "PLUS";
+            case "-": return "MINUS";
+            case "*": return "STAR";
+            case "/": return "SLASH";
+            default: return "UNKNOWN";
+        }
     }
 }
