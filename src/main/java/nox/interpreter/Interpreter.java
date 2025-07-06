@@ -56,7 +56,20 @@ public class Interpreter implements Expr.Visitor<Object> {
             case "/":
                 return (Double)leftVal / (Double)rightVal;
             case "+":
-                return (Double)leftVal + (Double)rightVal;
+                if (left instanceof Double && right instanceof Double) {
+                return (double)right + (double)left;
+              }
+              /* if(left instanceof Integer && right instanceof Integer){
+                   return (int) right + (int) left;
+               }
+               if(left instanceof Token && right instanceof Token) {
+                   return (int) ((Token) left).getValue() + (int) ((Token)
+               right).getValue();
+               }*/
+              if (left instanceof String && right instanceof String) {
+                return (String)left + (String)right;
+              }
+              break;
             case "-":
                 return (Double)leftVal - (Double)rightVal;
         }
