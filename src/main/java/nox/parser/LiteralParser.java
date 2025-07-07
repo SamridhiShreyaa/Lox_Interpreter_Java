@@ -73,8 +73,11 @@ public class LiteralParser {
                  depth--;
             else if (depth == 0) {
                 for (char op : ops) {
-                    if (c == op) 
+                    if (c == op){
+                        if ((op == '+' || op == '-') && i == 0) 
+                            continue; 
                         return i;
+                    }
                 }
             }
         }
