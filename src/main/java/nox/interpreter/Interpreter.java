@@ -45,18 +45,20 @@ public class Interpreter implements Expr.Visitor<Object> {
     public Object visitBinaryExpr(Expr.Binary expr){
         Object left = evaluate(expr.left);
         Object right = evaluate(expr.right);
-        if (!(left instanceof Number) || !(right instanceof Number)) {
-            throw new RuntimeException("Operands must be numbers.");
-        }      
+            
         double leftVal = ((Number) left).doubleValue();
         double rightVal = ((Number) right).doubleValue();
+        
         switch (expr.operator.type){
             case "STAR":
                 return (Double)leftVal * (Double)rightVal;
             case "SLASH":
                 return (Double)leftVal / (Double)rightVal;
             case "PLUS":
-                return (Double)leftVal + (Double)rightVal;
+                if (left instanceof Double && right instanceof Double)
+                    return (Double)leftVal + (Double)rightVal;
+                if (left instanceof String && right instanceof String)
+                    return (String) left + (String) right;
             case "MINUS":
                 return (Double)leftVal - (Double)rightVal;
         }

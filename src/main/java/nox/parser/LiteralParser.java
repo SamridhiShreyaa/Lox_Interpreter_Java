@@ -74,7 +74,7 @@ public class LiteralParser {
             else if (depth == 0) {
                 for (char op : ops) {
                     if (c == op){
-                        if ((op == '+' || op == '-') && i == 0) 
+                        if ((op == '+' || op == '-') && i == 0)  // skip the unary + or -
                             continue; 
                         return i;
                     }
