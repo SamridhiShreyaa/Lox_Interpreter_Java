@@ -13,27 +13,20 @@ public class LiteralParser {
         }
 
         // Step 1: Binary operator split (lowest precedence: left-to-right)
+        // First split on + or -
         String[] binaryOps = { "==", "!=", ">=", "<=", ">", "<", "+", "-", "*", "/" };
         int splitIndex = findSplitIndex(source, binaryOps);
-        if (splitIndex != -1) {
-            String op = null;
-            for (String candidate : binaryOps) {
-                if (source.startsWith(candidate, splitIndex)) {
-                    op = candidate;
-                    break;
+            if (splitIndex != -1) {
+                for (String op : binaryOps) {
+                    if (source.startsWith(op, splitIndex)) {
+                        String leftPart = source.substring(0, splitIndex).trim();
+                        String rightPart = source.substring(splitIndex + op.length()).trim();
+                        Expr left = parseLiteral(leftPart);
+                        Expr right = parseLiteral(rightPart);
+                        return new Expr.Binary(left, new Token(opToType(op), op, null), right);
+                    }
                 }
             }
-
-            if (op != null) {
-                String leftPart = source.substring(0, splitIndex).trim();
-                String rightPart = source.substring(splitIndex + op.length()).trim();
-                Expr left = parseLiteral(leftPart);
-                Expr right = parseLiteral(rightPart);
-                return new Expr.Binary(left, new Token(opToType(op), op, null), right);
-            }
-        }
-
-        
 
         // Step 2: Unary operators
         if (source.startsWith("!")) {
@@ -100,7 +93,7 @@ public class LiteralParser {
             case "<=": return "LESS_EQUAL";
             case "==": return "EQUAL_EQUAL";
             case "!=": return "BANG_EQUAL";
-            default: return "UNKNOWN";
+            default: throw new RuntimeException("Unknown operator: " + op);
         }
     }
 
