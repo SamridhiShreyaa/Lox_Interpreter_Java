@@ -13,22 +13,26 @@ public class LiteralParser {
         }
 
         // Step 1: Binary operator split (lowest precedence: left-to-right)
-        // First split on + or -
-        int splitIndex = findSplitIndex(source, new char[]{'+', '-'});
-        if (splitIndex == -1) {
-            // If not found, split on * or /
-            splitIndex = findSplitIndex(source, new char[]{'*', '/'});
-        }
-            if (splitIndex != -1) {
+        String[] binaryOps = { "==", "!=", ">=", "<=", ">", "<", "+", "-", "*", "/" };
+        int splitIndex = findSplitIndex(source, binaryOps);
+        if (splitIndex != -1) {
+            String op = null;
+            for (String candidate : binaryOps) {
+                if (source.startsWith(candidate, splitIndex)) {
+                    op = candidate;
+                    break;
+                }
+            }
+
+            if (op != null) {
                 String leftPart = source.substring(0, splitIndex).trim();
-                String rightPart = source.substring(splitIndex + 1).trim();
+                String rightPart = source.substring(splitIndex + op.length()).trim();
                 Expr left = parseLiteral(leftPart);
                 Expr right = parseLiteral(rightPart);
-                char operatorChar = source.charAt(splitIndex);
-                String op = String.valueOf(operatorChar);
-
-                return new Expr.Binary(left, new Token(opToType(op), String.valueOf(op), null), right);
+                return new Expr.Binary(left, new Token(opToType(op), op, null), right);
             }
+        }
+
         
 
         // Step 2: Unary operators
@@ -63,25 +67,25 @@ public class LiteralParser {
     }
 
     // Finds the first top-level * or / (ignores nested parentheses)
-    private static int findSplitIndex(String source, char[] ops) {
-        int depth = 0;
-        for (int i = source.length() - 1; i >= 0; i--) {
-            char c = source.charAt(i);
-            if (c == '(') 
-                depth++;
-            else if (c == ')')
-                 depth--;
-            else if (depth == 0) {
-                for (char op : ops) {
-                    if (c == op){
-                        if ((op == '+' || op == '-') && i == 0)  // skip the unary + or -
-                            continue; 
-                        return i;
-                    }
+    private static int findSplitIndex(String source, String[] ops) {
+    int depth = 0;
+    for (int i = source.length() - 1; i >= 0; i--) {
+        char c = source.charAt(i);
+        if (c == ')') 
+            depth++;
+        else if (c == '(') 
+            depth--;
+        else if (depth == 0) {
+            for (String op : ops) {
+                if (i - op.length() + 1 >= 0 && source.substring(i - op.length() + 1, i + 1).equals(op)) {
+                    if ((op.equals("+") || op.equals("-")) && (i - op.length() + 1) == 0)
+                        continue; // skip unary + or -
+                    return i - op.length() + 1;
                 }
             }
         }
-        return -1;
+    }
+    return -1;
     }
 
     private static String opToType(String op) {
@@ -94,6 +98,8 @@ public class LiteralParser {
             case "<": return "LESS";
             case ">=": return "GREATER_EQUAL";
             case "<=": return "LESS_EQUAL";
+            case "==": return "EQUAL_EQUAL";
+            case "!=": return "BANG_EQUAL";
             default: return "UNKNOWN";
         }
     }

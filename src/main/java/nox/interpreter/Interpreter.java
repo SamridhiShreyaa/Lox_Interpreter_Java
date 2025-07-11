@@ -74,6 +74,10 @@ public class Interpreter implements Expr.Visitor<Object> {
             case "LESS_EQUAL":
                 checkNumberOperands(expr.operator, left, right);
                 return ((Number)left).doubleValue() <= ((Number)right).doubleValue();
+            case "EQUAL_EQUAL":
+                return left.equals(right);
+            case "BANG_EQUAL":
+                return !left.equals(right);
         }
         return null;
     }
