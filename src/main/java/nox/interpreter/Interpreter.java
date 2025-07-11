@@ -62,6 +62,18 @@ public class Interpreter implements Expr.Visitor<Object> {
             case "SLASH":
                 checkNumberOperands(expr.operator, left, right);
                 return ((Number) left).doubleValue() / ((Number) right).doubleValue();
+            case "GREATER":
+                checkNumberOperands(expr.operator, left, right);
+                return ((Number)left).doubleValue() > ((Number)right).doubleValue();
+            case "GREATER_EQUAL":
+                checkNumberOperands(expr.operator, left, right);
+                return ((Number)left).doubleValue() >= ((Number)right).doubleValue();
+            case "LESS":
+                checkNumberOperands(expr.operator, left, right);
+                return ((Number)left).doubleValue() < ((Number)right).doubleValue();
+            case "LESS_EQUAL":
+                checkNumberOperands(expr.operator, left, right);
+                return ((Number)left).doubleValue() <= ((Number)right).doubleValue();
         }
         return null;
     }

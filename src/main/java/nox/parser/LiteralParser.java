@@ -90,6 +90,10 @@ public class LiteralParser {
             case "-": return "MINUS";
             case "*": return "STAR";
             case "/": return "SLASH";
+            case ">": return "GREATER";
+            case "<": return "LESS";
+            case ">=": return "GREATER_EQUAL";
+            case "<=": return "LESS_EQUAL";
             default: return "UNKNOWN";
         }
     }
