@@ -71,8 +71,12 @@ public class LiteralParser {
         else if (depth == 0) {
             for (String op : ops) {
                 if (i - op.length() + 1 >= 0 && source.substring(i - op.length() + 1, i + 1).equals(op)) {
+                    // Skip unary minus (or plus) at the start of the expression
                     if ((op.equals("+") || op.equals("-")) && (i - op.length() + 1) == 0)
-                        continue; // skip unary + or -
+                        continue;
+                    // Skip minus if it's immediately after another operator (e.g., 15 > -36)
+                    if ((op.equals("-")) && i > 0 && (source.charAt(i - 1) == '>' || source.charAt(i - 1) == '<' || source.charAt(i - 1) == '=' || source.charAt(i - 1) == '!'))
+                        continue;
                     return i - op.length() + 1;
                 }
             }
