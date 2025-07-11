@@ -21,6 +21,10 @@ public class LiteralParser {
                     if (source.startsWith(op, splitIndex)) {
                         String leftPart = source.substring(0, splitIndex).trim();
                         String rightPart = source.substring(splitIndex + op.length()).trim();
+                        // Fix: Only parse if both sides are non-empty
+                        if (leftPart.isEmpty() || rightPart.isEmpty()) {
+                            continue;
+                        }
                         Expr left = parseLiteral(leftPart);
                         Expr right = parseLiteral(rightPart);
                         return new Expr.Binary(left, new Token(opToType(op), op, null), right);
