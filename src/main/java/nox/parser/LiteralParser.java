@@ -13,24 +13,79 @@ public class LiteralParser {
         }
 
         // Step 1: Binary operator split (lowest precedence: left-to-right)
-        // First split on + or -
-        String[] binaryOps = { "==", "!=", ">=", "<=", ">", "<", "+", "-", "*", "/" };
-        int splitIndex = findSplitIndex(source, binaryOps);
-            if (splitIndex != -1) {
-                for (String op : binaryOps) {
-                    if (source.startsWith(op, splitIndex)) {
-                        String leftPart = source.substring(0, splitIndex).trim();
-                        String rightPart = source.substring(splitIndex + op.length()).trim();
-                        // Fix: Only parse if both sides are non-empty
-                        if (leftPart.isEmpty() || rightPart.isEmpty()) {
-                            continue;
-                        }
-                        Expr left = parseLiteral(leftPart);
-                        Expr right = parseLiteral(rightPart);
-                        return new Expr.Binary(left, new Token(opToType(op), op, null), right);
+        // Proper precedence order: equality, comparison, term, factor
+        String[] equalityOps = { "==", "!=" };
+        String[] comparisonOps = { ">=", "<=", ">", "<" };
+        String[] termOps = { "+", "-" };
+        String[] factorOps = { "*", "/" };
+        
+        // Parse equality operators first (lowest precedence)
+        int splitIndex = findSplitIndex(source, equalityOps);
+        if (splitIndex != -1) {
+            for (String op : equalityOps) {
+                if (source.startsWith(op, splitIndex)) {
+                    String leftPart = source.substring(0, splitIndex).trim();
+                    String rightPart = source.substring(splitIndex + op.length()).trim();
+                    if (leftPart.isEmpty() || rightPart.isEmpty()) {
+                        continue;
                     }
+                    Expr left = parseLiteral(leftPart);
+                    Expr right = parseLiteral(rightPart);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null), right);
                 }
             }
+        }
+        
+        // Parse comparison operators
+        splitIndex = findSplitIndex(source, comparisonOps);
+        if (splitIndex != -1) {
+            for (String op : comparisonOps) {
+                if (source.startsWith(op, splitIndex)) {
+                    String leftPart = source.substring(0, splitIndex).trim();
+                    String rightPart = source.substring(splitIndex + op.length()).trim();
+                    if (leftPart.isEmpty() || rightPart.isEmpty()) {
+                        continue;
+                    }
+                    Expr left = parseLiteral(leftPart);
+                    Expr right = parseLiteral(rightPart);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null), right);
+                }
+            }
+        }
+        
+        // Parse term operators (+ and -)
+        splitIndex = findSplitIndex(source, termOps);
+        if (splitIndex != -1) {
+            for (String op : termOps) {
+                if (source.startsWith(op, splitIndex)) {
+                    String leftPart = source.substring(0, splitIndex).trim();
+                    String rightPart = source.substring(splitIndex + op.length()).trim();
+                    if (leftPart.isEmpty() || rightPart.isEmpty()) {
+                        continue;
+                    }
+                    Expr left = parseLiteral(leftPart);
+                    Expr right = parseLiteral(rightPart);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null), right);
+                }
+            }
+        }
+        
+        // Parse factor operators (* and /)
+        splitIndex = findSplitIndex(source, factorOps);
+        if (splitIndex != -1) {
+            for (String op : factorOps) {
+                if (source.startsWith(op, splitIndex)) {
+                    String leftPart = source.substring(0, splitIndex).trim();
+                    String rightPart = source.substring(splitIndex + op.length()).trim();
+                    if (leftPart.isEmpty() || rightPart.isEmpty()) {
+                        continue;
+                    }
+                    Expr left = parseLiteral(leftPart);
+                    Expr right = parseLiteral(rightPart);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null), right);
+                }
+            }
+        }
 
         // Step 2: Unary operators
         if (source.startsWith("!")) {
@@ -63,30 +118,34 @@ public class LiteralParser {
         }
     }
 
-    // Finds the first top-level * or / (ignores nested parentheses)
+    // Finds the rightmost occurrence of operators at the top level (ignores nested parentheses)
     private static int findSplitIndex(String source, String[] ops) {
-    int depth = 0;
-    for (int i = source.length() - 1; i >= 0; i--) {
-        char c = source.charAt(i);
-        if (c == ')') 
-            depth++;
-        else if (c == '(') 
-            depth--;
-        else if (depth == 0) {
-            for (String op : ops) {
-                if (i - op.length() + 1 >= 0 && source.substring(i - op.length() + 1, i + 1).equals(op)) {
-                    // Skip unary minus (or plus) at the start of the expression
-                    if ((op.equals("+") || op.equals("-")) && (i - op.length() + 1) == 0)
-                        continue;
-                    // Skip minus if it's immediately after another operator (e.g., 15 > -36)
-                    if ((op.equals("-")) && i > 0 && (source.charAt(i - 1) == '>' || source.charAt(i - 1) == '<' || source.charAt(i - 1) == '=' || source.charAt(i - 1) == '!'))
-                        continue;
-                    return i - op.length() + 1;
+        int depth = 0;
+        for (int i = source.length() - 1; i >= 0; i--) {
+            char c = source.charAt(i);
+            if (c == ')') 
+                depth++;
+            else if (c == '(') 
+                depth--;
+            else if (depth == 0) {
+                for (String op : ops) {
+                    if (i - op.length() + 1 >= 0 && source.substring(i - op.length() + 1, i + 1).equals(op)) {
+                        // Skip unary minus (or plus) at the start of the expression
+                        if ((op.equals("+") || op.equals("-")) && (i - op.length() + 1) == 0)
+                            continue;
+                        // Skip minus if it's immediately after another operator
+                        if ((op.equals("-")) && i > 0 && isOperatorChar(source.charAt(i - 1)))
+                            continue;
+                        return i - op.length() + 1;
+                    }
                 }
             }
         }
+        return -1;
     }
-    return -1;
+    
+    private static boolean isOperatorChar(char c) {
+        return c == '>' || c == '<' || c == '=' || c == '!' || c == '+' || c == '-' || c == '*' || c == '/';
     }
 
     private static String opToType(String op) {
@@ -105,17 +164,17 @@ public class LiteralParser {
         }
     }
 
-        private static boolean isWrappedInParens(String source) {
-            if (!source.startsWith("(") || !source.endsWith(")")) return false;
-            int depth = 0;
-            for (int i = 0; i < source.length(); i++) {
-                char c = source.charAt(i);
-                if (c == '(') depth++;
-                else if (c == ')') depth--;
-                if (depth == 0 && i < source.length() - 1) {
-                    return false; // inner expr ends before last )
-                }
+    private static boolean isWrappedInParens(String source) {
+        if (!source.startsWith("(") || !source.endsWith(")")) return false;
+        int depth = 0;
+        for (int i = 0; i < source.length(); i++) {
+            char c = source.charAt(i);
+            if (c == '(') depth++;
+            else if (c == ')') depth--;
+            if (depth == 0 && i < source.length() - 1) {
+                return false; // inner expr ends before last )
             }
-            return depth == 0; // fully balanced and wraps the whole string
         }
+        return depth == 0; // fully balanced and wraps the whole string
+    }
 }
