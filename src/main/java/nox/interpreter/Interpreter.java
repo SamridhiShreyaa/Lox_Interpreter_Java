@@ -5,6 +5,15 @@ import nox.parser.Token;
 
 public class Interpreter implements Expr.Visitor<Object> {
 
+    public static class RuntimeError extends RuntimeException {
+        final Token token;
+
+        public RuntimeError(Token token, String message) {
+            super(message);
+            this.token = token;
+        }
+    }
+
     public Object evaluate(Expr expr) {
         return expr.accept(this);
     }
@@ -29,6 +38,7 @@ public class Interpreter implements Expr.Visitor<Object> {
 
         return null;
     }
+    
     private boolean isTruth(Object value) {
         if (value == null) 
             return false;
@@ -36,6 +46,7 @@ public class Interpreter implements Expr.Visitor<Object> {
             return (Boolean) value;
         return true;
     }
+    
     private void checkNumberOperand(Token operator, Object operand) {
         if (!(operand instanceof Number))
             throw new RuntimeError(operator, "Operand must be a number.");
@@ -84,9 +95,9 @@ public class Interpreter implements Expr.Visitor<Object> {
 
     private void checkNumberOperands(Token operator, Object left, Object right) {
         if (!(left instanceof Number) || !(right instanceof Number))
-            throw new RuntimeException("Operands must be numbers.");
+            throw new RuntimeError(operator, "Operands must be numbers.");
     }
-
+    
     private boolean isEqual(Object a, Object b) {
         if (a == null && b == null) return true;
         if (a == null) return false;
