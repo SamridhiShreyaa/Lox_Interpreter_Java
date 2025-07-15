@@ -38,7 +38,7 @@ public class Interpreter implements Expr.Visitor<Object> {
     }
     private void checkNumberOperand(Token operator, Object operand) {
         if (!(operand instanceof Number))
-            throw new RuntimeException("Operand must be a number.");
+            throw new RuntimeError(operator, "Operand must be a number.");
     }
 
     @Override
@@ -52,7 +52,7 @@ public class Interpreter implements Expr.Visitor<Object> {
                     return ((Number) left).doubleValue() + ((Number) right).doubleValue();
                 if (left instanceof String && right instanceof String)
                     return (String) left + (String) right;
-                throw new RuntimeException("Operands must be two numbers or two strings.");
+                throw new RuntimeError(expr.operator, "Operands must be two numbers or two strings.");
             case "MINUS":
                 checkNumberOperands(expr.operator, left, right);
                 return ((Number) left).doubleValue() - ((Number) right).doubleValue();
@@ -75,9 +75,9 @@ public class Interpreter implements Expr.Visitor<Object> {
                 checkNumberOperands(expr.operator, left, right);
                 return ((Number)left).doubleValue() <= ((Number)right).doubleValue();
             case "EQUAL_EQUAL":
-                return (left == null) ? right == null : left.equals(right);
+                return isEqual(left, right);
             case "BANG_EQUAL":
-                return (left == null) ? right != null : !left.equals(right);
+                return !isEqual(left, right);
         }
         return null;
     }
@@ -85,5 +85,11 @@ public class Interpreter implements Expr.Visitor<Object> {
     private void checkNumberOperands(Token operator, Object left, Object right) {
         if (!(left instanceof Number) || !(right instanceof Number))
             throw new RuntimeException("Operands must be numbers.");
+    }
+
+    private boolean isEqual(Object a, Object b) {
+        if (a == null && b == null) return true;
+        if (a == null) return false;
+        return a.equals(b);
     }
 }
