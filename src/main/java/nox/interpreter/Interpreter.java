@@ -1,18 +1,10 @@
 package nox.interpreter;
+import nox.interpreter.RuntimeError;
 
 import nox.parser.Expr;
 import nox.parser.Token;
 
 public class Interpreter implements Expr.Visitor<Object> {
-
-    public static class RuntimeError extends RuntimeException {
-        final Token token;
-
-        public RuntimeError(Token token, String message) {
-            super(message);
-            this.token = token;
-        }
-    }
 
     public Object evaluate(Expr expr) {
         return expr.accept(this);
