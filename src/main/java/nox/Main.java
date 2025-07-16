@@ -2,11 +2,11 @@ package nox;
 
 import nox.parser.*;
 import nox.interpreter.*;
-import nox.interpreter.RuntimeError;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 public class Main {
   public static void main(String[] args) {
@@ -36,10 +36,10 @@ public class Main {
             boolean error = scanner.tokenize(fileContents);
             System.out.println("EOF  null");
             System.exit(error ? 65 : 0);
-        } 
+        }
+        
         else if (command.equals("evaluate")) {
             Interpreter interpreter = new Interpreter();
-
             try {
                 Expr expr = LiteralParser.parseLiteral(fileContents.trim());
                 Object result = interpreter.evaluate(expr);
@@ -66,6 +66,23 @@ public class Main {
                 System.exit(65); // Syntax error exit code
             }
         }
+
+        else if (command.equals("run")) {
+        Interpreter interpreter = new Interpreter();
+        try {
+            List<Stmt> statements = StatementParser.parse(fileContents.trim());
+            interpreter.executeAll(statements);
+            System.exit(0);
+        } catch (RuntimeError error) {
+            System.err.println(error.getMessage());
+            System.err.println("[line " + error.token.line + "]");
+            System.exit(70);
+        } catch (RuntimeException e) {
+            System.err.println("Syntax error: " + e.getMessage());
+            System.exit(65);
+        }
+    }
+
         else {
             System.err.println("Unknown command: " + command);
             System.exit(1);
