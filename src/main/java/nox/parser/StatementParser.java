@@ -13,9 +13,11 @@ public class StatementParser {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) 
                 continue;
+            
             // Skip comments that start with //
             if (trimmed.startsWith("//"))
                 continue;
+                
             if (trimmed.startsWith("print")) {
                 String exprSource = trimmed.substring(5).trim();
                 if (exprSource.isEmpty()) {

@@ -31,7 +31,7 @@ public class LiteralParser {
                     }
                     Expr left = parseLiteral(leftPart);
                     Expr right = parseLiteral(rightPart);
-                    return new Expr.Binary(left, new Token(opToType(op), op, null), right);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null, 1), right);
                 }
             }
         }
@@ -48,7 +48,7 @@ public class LiteralParser {
                     }
                     Expr left = parseLiteral(leftPart);
                     Expr right = parseLiteral(rightPart);
-                    return new Expr.Binary(left, new Token(opToType(op), op, null), right);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null, 1), right);
                 }
             }
         }
@@ -65,7 +65,7 @@ public class LiteralParser {
                     }
                     Expr left = parseLiteral(leftPart);
                     Expr right = parseLiteral(rightPart);
-                    return new Expr.Binary(left, new Token(opToType(op), op, null), right);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null, 1), right);
                 }
             }
         }
@@ -82,7 +82,7 @@ public class LiteralParser {
                     }
                     Expr left = parseLiteral(leftPart);
                     Expr right = parseLiteral(rightPart);
-                    return new Expr.Binary(left, new Token(opToType(op), op, null), right);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null, 1), right);
                 }
             }
         }
@@ -90,12 +90,12 @@ public class LiteralParser {
         // Step 2: Unary operators
         if (source.startsWith("!")) {
             Expr right = parseLiteral(source.substring(1).trim());
-            return new Expr.Unary(new Token("BANG", "!", null), right);
+            return new Expr.Unary(new Token("BANG", "!", null, 1), right);
         }
 
         if (source.startsWith("-")) {
             Expr right = parseLiteral(source.substring(1).trim());
-            return new Expr.Unary(new Token("MINUS", "-", null), right);
+            return new Expr.Unary(new Token("MINUS", "-", null, 1), right);
         }
 
         // Step 3: Boolean and nil
