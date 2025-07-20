@@ -8,14 +8,23 @@ public class StatementParser {
     public static List<Stmt> parse(String source) {
         List<Stmt> statements = new ArrayList<>();
 
-        String[] lines = source.split(";");
+        // First, remove comments
+        String[] lines = source.split("\n");
+        StringBuilder cleanedSource = new StringBuilder();
+        
         for (String line : lines) {
             String trimmed = line.trim();
-            if (trimmed.isEmpty()) 
+            if (trimmed.isEmpty() || trimmed.startsWith("//")) {
                 continue;
-            
-            // Skip comments that start with //
-            if (trimmed.startsWith("//"))
+            }
+            cleanedSource.append(line).append("\n");
+        }
+        
+        // Now split by semicolons
+        String[] statements_raw = cleanedSource.toString().split(";");
+        for (String stmt : statements_raw) {
+            String trimmed = stmt.trim();
+            if (trimmed.isEmpty()) 
                 continue;
                 
             if (trimmed.startsWith("print")) {

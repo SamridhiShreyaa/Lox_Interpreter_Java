@@ -68,21 +68,39 @@ public class Main {
         }
 
         else if (command.equals("run")) {
-        Interpreter interpreter = new Interpreter();
-        try {
-            List<Stmt> statements = StatementParser.parse(fileContents.trim());
-            interpreter.executeAll(statements);
-            System.exit(0);
-        } catch (RuntimeError error) {
-            System.err.println(error.getMessage());
-            System.err.println("[line " + error.token.line + "]");
-            System.exit(70);
-        } catch (RuntimeException e) {
-            System.err.println("Syntax error: " + e.getMessage());
-            System.exit(65);
+            Interpreter interpreter = new Interpreter();
+            try {
+                List<Stmt> statements = StatementParser.parse(fileContents.trim());
+                interpreter.executeAll(statements);
+                System.exit(0);
+            } catch (RuntimeError error) {
+                System.err.println(error.getMessage());
+                System.err.println("[line " + error.token.line + "]");
+                System.exit(70);
+            } catch (RuntimeException e) {
+                System.err.println("Syntax error: " + e.getMessage());
+                System.exit(65);
+            }
         }
-    }
 
+        else if (command.equals("run")) {
+            System.err.println("Debug: About to parse statements from: " + fileContents.trim());
+            Interpreter interpreter = new Interpreter();
+            try {
+                List<Stmt> statements = StatementParser.parse(fileContents.trim());
+                System.err.println("Debug: Parsed " + statements.size() + " statements");
+                interpreter.executeAll(statements);
+                System.exit(0);
+            } catch (RuntimeError error) {
+                System.err.println("Runtime error: " + error.getMessage());
+                System.err.println("[line " + error.token.line + "]");
+                System.exit(70);
+            } catch (RuntimeException e) {
+                System.err.println("Syntax error: " + e.getMessage());
+                e.printStackTrace(); // Add stack trace to see where the error occurs
+                System.exit(65);
+            }
+        }
         else {
             System.err.println("Unknown command: " + command);
             System.exit(1);
