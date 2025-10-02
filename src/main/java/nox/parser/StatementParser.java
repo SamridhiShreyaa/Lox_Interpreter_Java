@@ -70,17 +70,50 @@ public class StatementParser {
             String trimmed = stmtStr.trim();
             if (trimmed.isEmpty()) 
                 continue;
-                
-            if (trimmed.startsWith("print ")) {
-                String exprSource = trimmed.substring(5).trim();
-                if (exprSource.isEmpty()) {
-                    throw new RuntimeException("Expected expression after 'print'.");
+            
+            // Check for print statement
+            if (trimmed.equals("print") || trimmed.startsWith("print ") || trimmed.startsWith("print\t")) {
+                String exprSource;
+                if (trimmed.equals("print")) {
+                    // print; with no expression
+                    System.err.println("[line 1] Error at ';': Expect expression.");
+                    System.exit(65);
                 }
+                
+                // Extract expression after "print"
+                int printLen = 5; // length of "print"
+                if (trimmed.length() <= printLen) {
+                    System.err.println("[line 1] Error at ';': Expect expression.");
+                    System.exit(65);
+                }
+                
+                exprSource = trimmed.substring(printLen).trim();
+                
+                if (exprSource.isEmpty()) {
+                    System.err.println("[line 1] Error at ';': Expect expression.");
+                    System.exit(65);
+                }
+                
                 Expr expr = LiteralParser.parseLiteral(exprSource);
                 statements.add(new Stmt.Print(expr));
             } else if (trimmed.startsWith("var ")) {
                 String varDecl = trimmed.substring(4).trim();
-                int equalsIndex = varDecl.indexOf('=');
+                
+                // Find the '=' but not inside strings
+                int equalsIndex = -1;
+                boolean inStr = false;
+                for (int i = 0; i < varDecl.length(); i++) {
+                    char c = varDecl.charAt(i);
+                    if (c == '"' && (i == 0 || varDecl.charAt(i-1) != '\\')) {
+                        inStr = !inStr;
+                    }
+                    if (!inStr && c == '=' && (i == 0 || varDecl.charAt(i-1) != '!' && varDecl.charAt(i-1) != '=' && varDecl.charAt(i-1) != '<' && varDecl.charAt(i-1) != '>')) {
+                        if (i + 1 < varDecl.length() && varDecl.charAt(i+1) != '=') {
+                            equalsIndex = i;
+                            break;
+                        }
+                    }
+                }
                 
                 if (equalsIndex == -1) {
                     // var name; (no initializer)

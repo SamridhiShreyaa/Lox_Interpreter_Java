@@ -126,15 +126,6 @@ public class LiteralParser {
             throw new RuntimeException("Unsupported literal: " + source);
         }
     }
-    
-    private static boolean isValidIdentifier(String s) {
-        if (s.isEmpty()) return false;
-        if (!Character.isJavaIdentifierStart(s.charAt(0))) return false;
-        for (int i = 1; i < s.length(); i++) {
-            if (!Character.isJavaIdentifierPart(s.charAt(i))) return false;
-        }
-        return true;
-    }
 
     // Finds the rightmost occurrence of operators at the top level (ignores nested parentheses and strings)
     private static int findSplitIndex(String source, String[] ops) {
@@ -179,6 +170,20 @@ public class LiteralParser {
     
     private static boolean isStringLiteral(String s) {
         return s.startsWith("\"") && s.endsWith("\"") && s.length() >= 2;
+    }
+    
+    private static boolean isValidIdentifier(String s) {
+        if (s.isEmpty()) return false;
+        if (!Character.isJavaIdentifierStart(s.charAt(0))) return false;
+        for (int i = 1; i < s.length(); i++) {
+            if (!Character.isJavaIdentifierPart(s.charAt(i))) return false;
+        }
+        // Don't allow reserved words
+        if (s.equals("true") || s.equals("false") || s.equals("nil") || 
+            s.equals("print") || s.equals("var")) {
+            return false;
+        }
+        return true;
     }
 
     private static String opToType(String op) {
