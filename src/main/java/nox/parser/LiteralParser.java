@@ -119,8 +119,21 @@ public class LiteralParser {
         try {
             return new Expr.Literal(Double.parseDouble(source));
         } catch (NumberFormatException e) {
+            // Step 6: Variable identifier
+            if (isValidIdentifier(source)) {
+                return new Expr.Variable(source);
+            }
             throw new RuntimeException("Unsupported literal: " + source);
         }
+    }
+    
+    private static boolean isValidIdentifier(String s) {
+        if (s.isEmpty()) return false;
+        if (!Character.isJavaIdentifierStart(s.charAt(0))) return false;
+        for (int i = 1; i < s.length(); i++) {
+            if (!Character.isJavaIdentifierPart(s.charAt(i))) return false;
+        }
+        return true;
     }
 
     // Finds the rightmost occurrence of operators at the top level (ignores nested parentheses and strings)

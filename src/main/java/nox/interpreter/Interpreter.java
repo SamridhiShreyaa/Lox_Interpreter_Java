@@ -2,12 +2,15 @@ package nox.interpreter;
 import java.util.List;
 
 import nox.interpreter.RuntimeError;
+import nox.interpreter.Environment;
 
 import nox.parser.Stmt;
 import nox.parser.Expr;
 import nox.parser.Token;
 
 public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
+
+    private final Environment environment = new Environment();
 
     public Object evaluate(Expr expr) {
         return expr.accept(this);
@@ -17,6 +20,11 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     public Object visitLiteralExpr(Expr.Literal expr) {
         Object value = expr.value;
         return value;
+    }
+
+    @Override
+    public Object visitVariableExpr(Expr.Variable expr) {
+        return environment.get(expr.name);
     }
 
     @Override
@@ -53,6 +61,16 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     @Override
     public Void visitExpression(Stmt.Expression stmt) {
         evaluate(stmt.expression);
+        return null;
+    }
+    
+    @Override
+    public Void visitVarStmt(Stmt.Var stmt) {
+        Object value = null;
+        if (stmt.initializer != null) {
+            value = evaluate(stmt.initializer);
+        }
+        environment.define(stmt.name, value);
         return null;
     }
     
