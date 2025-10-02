@@ -88,14 +88,18 @@ public class LiteralParser {
         }
 
         // Step 2: Unary operators
-        if (source.startsWith("!")) {
+        if (source.startsWith("!") && !source.startsWith("!=")) {
             Expr right = parseLiteral(source.substring(1).trim());
             return new Expr.Unary(new Token("BANG", "!", null, 1), right);
         }
 
-        if (source.startsWith("-")) {
-            Expr right = parseLiteral(source.substring(1).trim());
-            return new Expr.Unary(new Token("MINUS", "-", null, 1), right);
+        if (source.startsWith("-") && !isStringLiteral(source)) {
+            // Make sure it's a unary minus, not part of a number or inside a string
+            String rest = source.substring(1).trim();
+            if (!rest.isEmpty() && !rest.startsWith("=")) {
+                Expr right = parseLiteral(rest);
+                return new Expr.Unary(new Token("MINUS", "-", null, 1), right);
+            }
         }
 
         // Step 3: Boolean and nil
@@ -106,8 +110,9 @@ public class LiteralParser {
         }
 
         // Step 4: String literal
-        if (source.startsWith("\"") && source.endsWith("\"")) {
-            return new Expr.Literal(source.substring(1, source.length() - 1));
+        if (source.startsWith("\"") && source.endsWith("\"") && source.length() >= 2) {
+            String content = source.substring(1, source.length() - 1);
+            return new Expr.Literal(content);
         }
 
         // Step 5: Number
@@ -118,25 +123,36 @@ public class LiteralParser {
         }
     }
 
-    // Finds the rightmost occurrence of operators at the top level (ignores nested parentheses)
+    // Finds the rightmost occurrence of operators at the top level (ignores nested parentheses and strings)
     private static int findSplitIndex(String source, String[] ops) {
         int depth = 0;
+        boolean inString = false;
+        
         for (int i = source.length() - 1; i >= 0; i--) {
             char c = source.charAt(i);
-            if (c == ')') 
-                depth++;
-            else if (c == '(') 
-                depth--;
-            else if (depth == 0) {
-                for (String op : ops) {
-                    if (i - op.length() + 1 >= 0 && source.substring(i - op.length() + 1, i + 1).equals(op)) {
-                        // Skip unary minus (or plus) at the start of the expression
-                        if ((op.equals("+") || op.equals("-")) && (i - op.length() + 1) == 0)
-                            continue;
-                        // Skip minus if it's immediately after another operator
-                        if ((op.equals("-")) && i > 0 && isOperatorChar(source.charAt(i - 1)))
-                            continue;
-                        return i - op.length() + 1;
+            
+            // Track string boundaries (going backwards)
+            if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
+                inString = !inString;
+            }
+            
+            // Only process operators outside strings
+            if (!inString) {
+                if (c == ')') 
+                    depth++;
+                else if (c == '(') 
+                    depth--;
+                else if (depth == 0) {
+                    for (String op : ops) {
+                        if (i - op.length() + 1 >= 0 && source.substring(i - op.length() + 1, i + 1).equals(op)) {
+                            // Skip unary minus (or plus) at the start of the expression
+                            if ((op.equals("+") || op.equals("-")) && (i - op.length() + 1) == 0)
+                                continue;
+                            // Skip minus if it's immediately after another operator
+                            if ((op.equals("-")) && i > 0 && isOperatorChar(source.charAt(i - 1)))
+                                continue;
+                            return i - op.length() + 1;
+                        }
                     }
                 }
             }
@@ -146,6 +162,10 @@ public class LiteralParser {
     
     private static boolean isOperatorChar(char c) {
         return c == '>' || c == '<' || c == '=' || c == '!' || c == '+' || c == '-' || c == '*' || c == '/';
+    }
+    
+    private static boolean isStringLiteral(String s) {
+        return s.startsWith("\"") && s.endsWith("\"") && s.length() >= 2;
     }
 
     private static String opToType(String op) {
@@ -166,13 +186,23 @@ public class LiteralParser {
 
     private static boolean isWrappedInParens(String source) {
         if (!source.startsWith("(") || !source.endsWith(")")) return false;
+        
         int depth = 0;
+        boolean inString = false;
+        
         for (int i = 0; i < source.length(); i++) {
             char c = source.charAt(i);
-            if (c == '(') depth++;
-            else if (c == ')') depth--;
-            if (depth == 0 && i < source.length() - 1) {
-                return false; // inner expr ends before last )
+            
+            if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
+                inString = !inString;
+            }
+            
+            if (!inString) {
+                if (c == '(') depth++;
+                else if (c == ')') depth--;
+                if (depth == 0 && i < source.length() - 1) {
+                    return false; // inner expr ends before last )
+                }
             }
         }
         return depth == 0; // fully balanced and wraps the whole string

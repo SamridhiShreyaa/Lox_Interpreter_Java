@@ -8,29 +8,30 @@ public class StatementParser {
     public static List<Stmt> parse(String source) {
         List<Stmt> statements = new ArrayList<>();
 
-        // First, remove line comments but preserve the structure for multi-line strings
+        // Remove comments while preserving string content
         StringBuilder cleanedSource = new StringBuilder();
-        String[] lines = source.split("\n", -1); // -1 to preserve empty lines
-        
         boolean inString = false;
-        for (String line : lines) {
-            StringBuilder cleanedLine = new StringBuilder();
-            for (int i = 0; i < line.length(); i++) {
-                char c = line.charAt(i);
-                if (c == '"' && (i == 0 || line.charAt(i-1) != '\\')) {
-                    inString = !inString;
-                }
-                
-                // If we encounter // and we're not in a string, ignore the rest of the line
-                if (!inString && c == '/' && i + 1 < line.length() && line.charAt(i + 1) == '/') {
-                    break;
-                }
-                cleanedLine.append(c);
-            }
+        
+        for (int i = 0; i < source.length(); i++) {
+            char c = source.charAt(i);
             
-            String trimmedLine = cleanedLine.toString().trim();
-            if (!trimmedLine.isEmpty() || inString) {
-                cleanedSource.append(cleanedLine.toString()).append("\n");
+            // Track if we're inside a string
+            if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
+                inString = !inString;
+                cleanedSource.append(c);
+            }
+            // Skip comments outside of strings
+            else if (!inString && c == '/' && i + 1 < source.length() && source.charAt(i + 1) == '/') {
+                // Skip until end of line
+                while (i < source.length() && source.charAt(i) != '\n') {
+                    i++;
+                }
+                if (i < source.length()) {
+                    cleanedSource.append('\n'); // Preserve the newline
+                }
+            }
+            else {
+                cleanedSource.append(c);
             }
         }
         
