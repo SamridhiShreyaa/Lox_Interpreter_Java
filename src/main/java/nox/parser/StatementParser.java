@@ -78,7 +78,8 @@ public class StatementParser {
                 Expr expr = LiteralParser.parseLiteral(exprSource);
                 statements.add(new Stmt.Print(expr));
             } else {
-                throw new RuntimeException("Unknown statement: " + trimmed);
+                Expr expr = LiteralParser.parseLiteral(trimmed);
+                statements.add(new Stmt.Expression(expr));
             }
         }
         return statements;

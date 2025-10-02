@@ -7,7 +7,7 @@ import nox.parser.Stmt;
 import nox.parser.Expr;
 import nox.parser.Token;
 
-public class Interpreter implements Expr.Visitor<Object> {
+public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
     public Object evaluate(Expr expr) {
         return expr.accept(this);
@@ -34,25 +34,32 @@ public class Interpreter implements Expr.Visitor<Object> {
         return null;
     }
     
-    public void execute(Stmt stmt) {
-    stmt.accept(new Stmt.Visitor<Void>() {
-        @Override
-        public Void visitPrintStmt(Stmt.Print stmt) {
-            Object value = evaluate(stmt.expression);
-            if (value instanceof Double) {
-                double num = (Double) value;
-                if (num == (long) num)
-                    System.out.println(String.format("%d", (long) num));
-                else
-                    System.out.println(num);
-            } 
-            else {
-                System.out.println(value == null ? "nil" : value.toString());
-                }
-            return null;
-            }
-        });
+    @Override
+    public Void visitPrintStmt(Stmt.Print stmt) {
+        Object value = evaluate(stmt.expression);
+        if (value instanceof Double) {
+            double num = (Double) value;
+            if (num == (long) num)
+                System.out.println(String.format("%d", (long) num));
+            else
+                System.out.println(num);
+        } 
+        else {
+            System.out.println(value == null ? "nil" : value.toString());
+        }
+        return null;
     }
+    
+    @Override
+    public Void visitExpression(Stmt.Expression stmt) {
+        evaluate(stmt.expression);
+        return null;
+    }
+    
+    public void execute(Stmt stmt) {
+        stmt.accept(this);
+    }
+    
     public void executeAll(List<Stmt> statements) {
         for (Stmt stmt : statements) {
             execute(stmt);
