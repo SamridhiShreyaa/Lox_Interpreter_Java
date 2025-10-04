@@ -2,6 +2,7 @@ package nox.interpreter;
 
 import java.util.HashMap;
 import java.util.Map;
+import nox.parser.Token;
 
 public class Environment {
     private final Map<String, Object> values = new HashMap<>();
@@ -10,18 +11,20 @@ public class Environment {
         values.put(name, value);
     }
 
-    public Object get(String name) {
+    public Object get(String name, int line) {
         if (values.containsKey(name)) {
             return values.get(name);
         }
-        throw new RuntimeError(null, "Undefined variable '" + name + "'.");
+        Token token = new Token("IDENTIFIER", name, null, line);
+        throw new RuntimeError(token, "Undefined variable '" + name + "'.");
     }
 
-    public void assign(String name, Object value) {
+    public void assign(String name, Object value, int line) {
         if (values.containsKey(name)) {
             values.put(name, value);
             return;
         }
+        Token token = new Token("IDENTIFIER", name, null, line);
         throw new RuntimeError(null, "Undefined variable '" + name + "'.");
     }
 }
