@@ -57,9 +57,11 @@ public abstract class Expr {
 
     public static class Variable extends Expr {
         public final String name;
+        public final int line;
 
-        public Variable(String name) {
+        public Variable(String name, int line) {
             this.name = name;
+            this.line = line;
         }
 
         @Override

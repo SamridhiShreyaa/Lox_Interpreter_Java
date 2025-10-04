@@ -25,6 +25,6 @@ public class Environment {
             return;
         }
         Token token = new Token("IDENTIFIER", name, null, line);
-        throw new RuntimeError(null, "Undefined variable '" + name + "'.");
+        throw new RuntimeError(token, "Undefined variable '" + name + "'.");
     }
 }

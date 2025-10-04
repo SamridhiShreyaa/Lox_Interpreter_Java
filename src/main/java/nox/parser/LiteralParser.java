@@ -1,7 +1,12 @@
 package nox.parser;
 
 public class LiteralParser {
+    
     public static Expr parseLiteral(String source) {
+        return parseLiteral(source, 1);
+    }
+    
+    public static Expr parseLiteral(String source, int line) {
         source = source.trim();
         if (source.isEmpty()) {
             throw new RuntimeException("Cannot parse empty expression.");
@@ -29,9 +34,9 @@ public class LiteralParser {
                     if (leftPart.isEmpty() || rightPart.isEmpty()) {
                         continue;
                     }
-                    Expr left = parseLiteral(leftPart);
-                    Expr right = parseLiteral(rightPart);
-                    return new Expr.Binary(left, new Token(opToType(op), op, null, 1), right);
+                    Expr left = parseLiteral(leftPart, line);
+                    Expr right = parseLiteral(rightPart, line);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null, line), right);
                 }
             }
         }
@@ -46,9 +51,9 @@ public class LiteralParser {
                     if (leftPart.isEmpty() || rightPart.isEmpty()) {
                         continue;
                     }
-                    Expr left = parseLiteral(leftPart);
-                    Expr right = parseLiteral(rightPart);
-                    return new Expr.Binary(left, new Token(opToType(op), op, null, 1), right);
+                    Expr left = parseLiteral(leftPart, line);
+                    Expr right = parseLiteral(rightPart, line);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null, line), right);
                 }
             }
         }
@@ -63,9 +68,9 @@ public class LiteralParser {
                     if (leftPart.isEmpty() || rightPart.isEmpty()) {
                         continue;
                     }
-                    Expr left = parseLiteral(leftPart);
-                    Expr right = parseLiteral(rightPart);
-                    return new Expr.Binary(left, new Token(opToType(op), op, null, 1), right);
+                    Expr left = parseLiteral(leftPart, line);
+                    Expr right = parseLiteral(rightPart, line);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null, line), right);
                 }
             }
         }
@@ -80,25 +85,24 @@ public class LiteralParser {
                     if (leftPart.isEmpty() || rightPart.isEmpty()) {
                         continue;
                     }
-                    Expr left = parseLiteral(leftPart);
-                    Expr right = parseLiteral(rightPart);
-                    return new Expr.Binary(left, new Token(opToType(op), op, null, 1), right);
+                    Expr left = parseLiteral(leftPart, line);
+                    Expr right = parseLiteral(rightPart, line);
+                    return new Expr.Binary(left, new Token(opToType(op), op, null, line), right);
                 }
             }
         }
 
         // Step 2: Unary operators
         if (source.startsWith("!") && !source.startsWith("!=")) {
-            Expr right = parseLiteral(source.substring(1).trim());
-            return new Expr.Unary(new Token("BANG", "!", null, 1), right);
+            Expr right = parseLiteral(source.substring(1).trim(), line);
+            return new Expr.Unary(new Token("BANG", "!", null, line), right);
         }
 
         if (source.startsWith("-") && !isStringLiteral(source)) {
-            // Make sure it's a unary minus, not part of a number or inside a string
             String rest = source.substring(1).trim();
             if (!rest.isEmpty() && !rest.startsWith("=")) {
-                Expr right = parseLiteral(rest);
-                return new Expr.Unary(new Token("MINUS", "-", null, 1), right);
+                Expr right = parseLiteral(rest, line);
+                return new Expr.Unary(new Token("MINUS", "-", null, line), right);
             }
         }
 
@@ -121,13 +125,12 @@ public class LiteralParser {
         } catch (NumberFormatException e) {
             // Step 6: Variable identifier
             if (isValidIdentifier(source)) {
-                return new Expr.Variable(source);
+                return new Expr.Variable(source, line);
             }
             throw new RuntimeException("Unsupported literal: " + source);
         }
     }
 
-    // Finds the rightmost occurrence of operators at the top level (ignores nested parentheses and strings)
     private static int findSplitIndex(String source, String[] ops) {
         int depth = 0;
         boolean inString = false;
@@ -135,12 +138,10 @@ public class LiteralParser {
         for (int i = source.length() - 1; i >= 0; i--) {
             char c = source.charAt(i);
             
-            // Track string boundaries (going backwards)
             if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
                 inString = !inString;
             }
             
-            // Only process operators outside strings
             if (!inString) {
                 if (c == ')') 
                     depth++;
@@ -149,10 +150,8 @@ public class LiteralParser {
                 else if (depth == 0) {
                     for (String op : ops) {
                         if (i - op.length() + 1 >= 0 && source.substring(i - op.length() + 1, i + 1).equals(op)) {
-                            // Skip unary minus (or plus) at the start of the expression
                             if ((op.equals("+") || op.equals("-")) && (i - op.length() + 1) == 0)
                                 continue;
-                            // Skip minus if it's immediately after another operator
                             if ((op.equals("-")) && i > 0 && isOperatorChar(source.charAt(i - 1)))
                                 continue;
                             return i - op.length() + 1;
@@ -178,7 +177,6 @@ public class LiteralParser {
         for (int i = 1; i < s.length(); i++) {
             if (!Character.isJavaIdentifierPart(s.charAt(i))) return false;
         }
-        // Don't allow reserved words
         if (s.equals("true") || s.equals("false") || s.equals("nil") || 
             s.equals("print") || s.equals("var")) {
             return false;
@@ -219,10 +217,10 @@ public class LiteralParser {
                 if (c == '(') depth++;
                 else if (c == ')') depth--;
                 if (depth == 0 && i < source.length() - 1) {
-                    return false; // inner expr ends before last )
+                    return false;
                 }
             }
         }
-        return depth == 0; // fully balanced and wraps the whole string
+        return depth == 0;
     }
 }
