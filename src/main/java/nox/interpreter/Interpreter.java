@@ -10,7 +10,7 @@ import nox.parser.Token;
 
 public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
-    private final Environment environment = new Environment();
+    private Environment environment = new Environment();
 
     public Object evaluate(Expr expr) {
         return expr.accept(this);
@@ -21,6 +21,26 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         Object value = evaluate(expr.value);
         environment.assign(expr.name, value, expr.line);
         return value;
+    }
+
+    @Override
+    public Void visitBlockStmt(Stmt.Block stmt) {
+        executeBlock(stmt.statements, new Environment(environment));
+        return null;
+    }
+    private void executeBlock(List<Stmt> statements, Environment newEnv) {
+        Environment previous = this.environment;
+        try {
+            // Switch to the new environment
+            this.environment = newEnv;
+
+            for (Stmt statement : statements) {
+                execute(statement);
+            }
+        } finally {
+            // Restore the previous environment
+            this.environment = previous;
+        }
     }
 
     @Override

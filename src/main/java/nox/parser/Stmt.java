@@ -7,6 +7,7 @@ public abstract class Stmt {
         R visitPrintStmt(Print stmt);
         R visitExpression(Expression stmt);
         R visitVarStmt(Var stmt);
+        R visitBlockStmt(Block stmt);
     }
 
     public abstract <R> R accept(Visitor<R> visitor);
@@ -52,6 +53,19 @@ public abstract class Stmt {
         @Override
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitVarStmt(this);
+        }
+    }
+
+    public static class Block extends Stmt {
+        public final java.util.List<Stmt> statements;
+
+        public Block(java.util.List<Stmt> statements) {
+            this.statements = statements;
+        }
+
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitBlockStmt(this);
         }
     }
 }
