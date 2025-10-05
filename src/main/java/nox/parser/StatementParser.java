@@ -6,274 +6,321 @@ import java.util.List;
 public class StatementParser {
 
     public static List<Stmt> parse(String source) {
-        return parseStatements(source, 1).statements;
+        Parser parser = new Parser(source);
+        return parser.parseProgram();
     }
     
-    private static class ParseResult {
-        List<Stmt> statements;
-        int endIndex;
-        int line;
+    private static class Parser {
+        private final String source;
+        private int current = 0;
+        private int line = 1;
         
-        ParseResult(List<Stmt> statements, int endIndex, int line) {
-            this.statements = statements;
-            this.endIndex = endIndex;
-            this.line = line;
+        Parser(String source) {
+            this.source = source;
         }
-    }
-    
-    private static ParseResult parseStatements(String source, int startLine) {
-        List<Stmt> statements = new ArrayList<>();
-        int i = 0;
-        int lineNumber = startLine;
         
-        while (i < source.length()) {
-            char c = source.charAt(i);
+        List<Stmt> parseProgram() {
+            List<Stmt> statements = new ArrayList<>();
+            while (!isAtEnd()) {
+                skipWhitespaceAndComments();
+                if (isAtEnd()) break;
+                statements.add(declaration());
+            }
+            return statements;
+        }
+        
+        private Stmt declaration() {
+            try {
+                if (match("var")) return varDeclaration();
+                return statement();
+            } catch (RuntimeException e) {
+                throw e;
+            }
+        }
+        
+        private Stmt varDeclaration() {
+            skipWhitespace();
+            String name = parseIdentifier();
             
-            // Skip whitespace
-            if (Character.isWhitespace(c)) {
-                if (c == '\n') lineNumber++;
-                i++;
-                continue;
+            Expr initializer = null;
+            skipWhitespace();
+            
+            if (peek() == '=') {
+                advance();
+                skipWhitespace();
+                int exprLine = line;
+                String expr = parseExpression();
+                initializer = LiteralParser.parseLiteral(expr, exprLine);
             }
             
-            // Skip comments
-            if (c == '/' && i + 1 < source.length() && source.charAt(i + 1) == '/') {
-                while (i < source.length() && source.charAt(i) != '\n') {
-                    i++;
-                }
-                if (i < source.length()) {
-                    lineNumber++;
-                    i++;
-                }
-                continue;
+            consume(';', "Expect ';' after variable declaration.");
+            return new Stmt.Var(name, initializer);
+        }
+        
+        private Stmt statement() {
+            skipWhitespace();
+            
+            if (match("if")) return ifStatement();
+            if (match("while")) return whileStatement();
+            if (peek() == '{') return blockStatement();
+            if (match("print")) return printStatement();
+            
+            return expressionStatement();
+        }
+        
+        private Stmt ifStatement() {
+            skipWhitespace();
+            consume('(', "Expect '(' after 'if'.");
+            
+            int exprLine = line;
+            String conditionStr = parseParenthesizedExpression();
+            Expr condition = LiteralParser.parseLiteral(conditionStr, exprLine);
+            
+            skipWhitespace();
+            Stmt thenBranch = statement();
+            
+            Stmt elseBranch = null;
+            skipWhitespace();
+            if (match("else")) {
+                skipWhitespace();
+                elseBranch = statement();
             }
             
-            // Handle block start
-            if (c == '{') {
-                i++; // skip '{'
-                int blockStartLine = lineNumber;
-                ParseResult blockResult = parseBlock(source, i, lineNumber);
-                statements.add(new Stmt.Block(blockResult.statements));
-                i = blockResult.endIndex;
-                lineNumber = blockResult.line;
-                continue;
+            return new Stmt.If(condition, thenBranch, elseBranch);
+        }
+        
+        private Stmt whileStatement() {
+            skipWhitespace();
+            consume('(', "Expect '(' after 'while'.");
+            
+            int exprLine = line;
+            String conditionStr = parseParenthesizedExpression();
+            Expr condition = LiteralParser.parseLiteral(conditionStr, exprLine);
+            
+            skipWhitespace();
+            Stmt body = statement();
+            
+            return new Stmt.While(condition, body);
+        }
+        
+        private Stmt blockStatement() {
+            advance(); // consume '{'
+            List<Stmt> statements = new ArrayList<>();
+            
+            while (!isAtEnd() && peek() != '}') {
+                skipWhitespaceAndComments();
+                if (peek() == '}') break;
+                statements.add(declaration());
             }
             
-            // Find the end of the statement (semicolon or newline for some cases)
-            int stmtStart = i;
-            int stmtLine = lineNumber;
-            StringBuilder stmt = new StringBuilder();
+            if (isAtEnd()) {
+                System.err.println("[line " + line + "] Error at end: Expect '}'.");
+                System.exit(65);
+            }
+            
+            consume('}', "Expect '}' after block.");
+            return new Stmt.Block(statements);
+        }
+        
+        private Stmt printStatement() {
+            skipWhitespace();
+            if (peek() == ';') {
+                System.err.println("[line " + line + "] Error at ';': Expect expression.");
+                System.exit(65);
+            }
+            
+            int exprLine = line;
+            String expr = parseExpression();
+            if (expr.isEmpty()) {
+                System.err.println("[line " + line + "] Error at ';': Expect expression.");
+                System.exit(65);
+            }
+            
+            Expr expression = LiteralParser.parseLiteral(expr, exprLine);
+            consume(';', "Expect ';' after value.");
+            return new Stmt.Print(expression);
+        }
+        
+        private Stmt expressionStatement() {
+            int exprLine = line;
+            String expr = parseExpression();
+            Expr expression = LiteralParser.parseLiteral(expr, exprLine);
+            consume(';', "Expect ';' after expression.");
+            return new Stmt.Expression(expression);
+        }
+        
+        // Parse expression until semicolon, respecting string literals and nested structures
+        private String parseExpression() {
+            StringBuilder expr = new StringBuilder();
             boolean inString = false;
+            int parenDepth = 0;
             int braceDepth = 0;
             
-            while (i < source.length()) {
-                c = source.charAt(i);
+            while (!isAtEnd()) {
+                char c = peek();
                 
-                if (c == '\n') lineNumber++;
+                if (c == '\n') line++;
                 
-                if (c == '"' && (i == 0 || source.charAt(i - 1) != '\\')) {
+                if (c == '"' && (current == 0 || source.charAt(current - 1) != '\\')) {
                     inString = !inString;
                 }
                 
                 if (!inString) {
+                    if (c == '(') parenDepth++;
+                    if (c == ')') parenDepth--;
                     if (c == '{') braceDepth++;
                     if (c == '}') braceDepth--;
                     
-                    if (c == ';' && braceDepth == 0) {
-                        i++; // skip semicolon
+                    // Stop at semicolon only if not nested
+                    if (c == ';' && parenDepth == 0 && braceDepth == 0) {
                         break;
                     }
                 }
                 
-                stmt.append(c);
-                i++;
+                expr.append(c);
+                advance();
             }
             
-            String stmtStr = stmt.toString().trim();
-            if (!stmtStr.isEmpty()) {
-                Stmt parsedStmt = parseStatement(stmtStr, stmtLine);
-                if (parsedStmt != null) {
-                    statements.add(parsedStmt);
-                }
-            }
+            return expr.toString().trim();
         }
         
-        return new ParseResult(statements, i, lineNumber);
-    }
-    
-    private static ParseResult parseBlock(String source, int startIndex, int startLine) {
-        List<Stmt> statements = new ArrayList<>();
-        int i = startIndex;
-        int lineNumber = startLine;
-        
-        while (i < source.length()) {
-            char c = source.charAt(i);
-            
-            // Skip whitespace
-            if (Character.isWhitespace(c)) {
-                if (c == '\n') lineNumber++;
-                i++;
-                continue;
-            }
-            
-            // Skip comments
-            if (c == '/' && i + 1 < source.length() && source.charAt(i + 1) == '/') {
-                while (i < source.length() && source.charAt(i) != '\n') {
-                    i++;
-                }
-                if (i < source.length()) {
-                    lineNumber++;
-                    i++;
-                }
-                continue;
-            }
-            
-            // Handle block end
-            if (c == '}') {
-                i++; // skip '}'
-                return new ParseResult(statements, i, lineNumber);
-            }
-            
-            // Handle nested block
-            if (c == '{') {
-                i++; // skip '{'
-                ParseResult nestedBlock = parseBlock(source, i, lineNumber);
-                statements.add(new Stmt.Block(nestedBlock.statements));
-                i = nestedBlock.endIndex;
-                lineNumber = nestedBlock.line;
-                continue;
-            }
-            
-            // Parse regular statement
-            int stmtLine = lineNumber;
-            StringBuilder stmt = new StringBuilder();
+        // Parse expression inside parentheses (for if/while conditions)
+        private String parseParenthesizedExpression() {
+            StringBuilder expr = new StringBuilder();
             boolean inString = false;
-            int braceDepth = 0;
+            int depth = 1;
             
-            while (i < source.length()) {
-                c = source.charAt(i);
+            while (!isAtEnd() && depth > 0) {
+                char c = peek();
                 
-                if (c == '\n') lineNumber++;
+                if (c == '\n') line++;
                 
-                if (c == '"' && (i == 0 || source.charAt(i - 1) != '\\')) {
+                if (c == '"' && (current == 0 || source.charAt(current - 1) != '\\')) {
                     inString = !inString;
                 }
                 
                 if (!inString) {
-                    if (c == '{') braceDepth++;
-                    if (c == '}') {
-                        if (braceDepth == 0) break; // End of block
-                        braceDepth--;
-                    }
-                    
-                    if (c == ';' && braceDepth == 0) {
-                        i++; // skip semicolon
-                        break;
+                    if (c == '(') depth++;
+                    if (c == ')') {
+                        depth--;
+                        if (depth == 0) {
+                            advance(); // consume closing ')'
+                            break;
+                        }
                     }
                 }
                 
-                stmt.append(c);
-                i++;
+                expr.append(c);
+                advance();
             }
             
-            String stmtStr = stmt.toString().trim();
-            if (!stmtStr.isEmpty()) {
-                Stmt parsedStmt = parseStatement(stmtStr, stmtLine);
-                if (parsedStmt != null) {
-                    statements.add(parsedStmt);
+            return expr.toString().trim();
+        }
+        
+        // Parse valid identifier (variable name)
+        private String parseIdentifier() {
+            StringBuilder name = new StringBuilder();
+            
+            if (!Character.isJavaIdentifierStart(peek())) {
+                throw new RuntimeException("Expected identifier.");
+            }
+            
+            while (!isAtEnd() && Character.isJavaIdentifierPart(peek())) {
+                name.append(peek());
+                advance();
+            }
+            
+            String identifier = name.toString();
+            
+            // Reserved words cannot be used as identifiers
+            if (identifier.equals("true") || identifier.equals("false") || 
+                identifier.equals("nil") || identifier.equals("print") || 
+                identifier.equals("var") || identifier.equals("if") || 
+                identifier.equals("else") || identifier.equals("while") ||
+                identifier.equals("for")) {
+                throw new RuntimeException("Cannot use reserved word as identifier: " + identifier);
+            }
+            
+            return identifier;
+        }
+        
+        // Check if next characters match keyword (and not part of larger identifier)
+        private boolean match(String keyword) {
+            skipWhitespace();
+            if (isAtEnd()) return false;
+            
+            int start = current;
+            for (int i = 0; i < keyword.length(); i++) {
+                if (isAtEnd() || peek() != keyword.charAt(i)) {
+                    current = start;
+                    return false;
                 }
+                advance();
+            }
+            
+            // Ensure keyword is not part of a larger identifier
+            if (!isAtEnd() && Character.isJavaIdentifierPart(peek())) {
+                current = start;
+                return false;
+            }
+            
+            return true;
+        }
+        
+        // Consume expected character or exit with error
+        private void consume(char expected, String message) {
+            skipWhitespace();
+            if (peek() != expected) {
+                System.err.println("[line " + line + "] Error: " + message);
+                System.exit(65);
+            }
+            advance();
+        }
+        
+        private void skipWhitespace() {
+            while (!isAtEnd() && Character.isWhitespace(peek())) {
+                if (peek() == '\n') line++;
+                advance();
             }
         }
         
-        // If we reach here, the block was never closed
-        System.err.println("[line " + lineNumber + "] Error at end: Expect '}'.");
-        System.exit(65);
-        return null;
-    }
-    
-    private static Stmt parseStatement(String trimmed, int line) {
-        if (trimmed.isEmpty()) return null;
-        
-        // Check for print statement
-        if (trimmed.equals("print") || trimmed.startsWith("print ") || trimmed.startsWith("print\t")) {
-            if (trimmed.equals("print")) {
-                System.err.println("[line " + line + "] Error at ';': Expect expression.");
-                System.exit(65);
-            }
-            
-            int printLen = 5;
-            if (trimmed.length() <= printLen) {
-                System.err.println("[line " + line + "] Error at ';': Expect expression.");
-                System.exit(65);
-            }
-            
-            String exprSource = trimmed.substring(printLen).trim();
-            
-            if (exprSource.isEmpty()) {
-                System.err.println("[line " + line + "] Error at ';': Expect expression.");
-                System.exit(65);
-            }
-            
-            Expr expr = LiteralParser.parseLiteral(exprSource, line);
-            return new Stmt.Print(expr);
-        }
-        
-        // Check for var statement
-        if (trimmed.startsWith("var ")) {
-            String varDecl = trimmed.substring(4).trim();
-            
-            int equalsIndex = -1;
-            boolean inStr = false;
-            for (int i = 0; i < varDecl.length(); i++) {
-                char c = varDecl.charAt(i);
-                if (c == '"' && (i == 0 || varDecl.charAt(i-1) != '\\')) {
-                    inStr = !inStr;
-                }
-                if (!inStr && c == '=' && (i == 0 || (varDecl.charAt(i-1) != '!' && varDecl.charAt(i-1) != '=' && varDecl.charAt(i-1) != '<' && varDecl.charAt(i-1) != '>'))) {
-                    if (i + 1 < varDecl.length() && varDecl.charAt(i+1) != '=') {
-                        equalsIndex = i;
-                        break;
+        // Skip whitespace and line comments
+        private void skipWhitespaceAndComments() {
+            while (true) {
+                skipWhitespace();
+                if (isAtEnd()) break;
+                
+                if (peek() == '/' && peekNext() == '/') {
+                    // Skip until end of line
+                    while (!isAtEnd() && peek() != '\n') {
+                        advance();
                     }
+                    if (!isAtEnd()) {
+                        line++;
+                        advance();
+                    }
+                } else {
+                    break;
                 }
-            }
-            
-            if (equalsIndex == -1) {
-                String varName = varDecl.trim();
-                if (!isValidIdentifier(varName)) {
-                    throw new RuntimeException("Invalid variable name: " + varName);
-                }
-                return new Stmt.Var(varName, null);
-            } else {
-                String varName = varDecl.substring(0, equalsIndex).trim();
-                String initExpr = varDecl.substring(equalsIndex + 1).trim();
-                
-                if (!isValidIdentifier(varName)) {
-                    throw new RuntimeException("Invalid variable name: " + varName);
-                }
-                if (initExpr.isEmpty()) {
-                    throw new RuntimeException("Expected expression after '='.");
-                }
-                
-                Expr initializer = LiteralParser.parseLiteral(initExpr, line);
-                return new Stmt.Var(varName, initializer);
             }
         }
         
-        // Expression statement
-        Expr expr = LiteralParser.parseLiteral(trimmed, line);
-        return new Stmt.Expression(expr);
-    }
-    
-    private static boolean isValidIdentifier(String s) {
-        if (s.isEmpty()) return false;
-        if (!Character.isJavaIdentifierStart(s.charAt(0))) return false;
-        for (int i = 1; i < s.length(); i++) {
-            if (!Character.isJavaIdentifierPart(s.charAt(i))) return false;
+        private char peek() {
+            if (isAtEnd()) return '\0';
+            return source.charAt(current);
         }
-        if (s.equals("true") || s.equals("false") || s.equals("nil") || 
-            s.equals("print") || s.equals("var")) {
-            return false;
+        
+        private char peekNext() {
+            if (current + 1 >= source.length()) return '\0';
+            return source.charAt(current + 1);
         }
-        return true;
+        
+        private char advance() {
+            return source.charAt(current++);
+        }
+        
+        private boolean isAtEnd() {
+            return current >= source.length();
+        }
     }
 }
