@@ -6,6 +6,7 @@ public abstract class Expr {
         R visitUnaryExpr(Unary expr);
         R visitLiteralExpr(Literal expr);
         R visitVariableExpr(Variable expr);
+        R visitAssignExpr(Assign expr);
     }
 
     public abstract <R> R accept(Visitor<R> visitor);
@@ -67,6 +68,22 @@ public abstract class Expr {
         @Override
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitVariableExpr(this);
+        }
+    }
+    public static class Assign extends Expr {
+        public final String name;
+        public final Expr value;
+        public final int line;
+
+        public Assign(String name, Expr value, int line) {
+            this.name = name;
+            this.value = value;
+            this.line = line;
+        }
+
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitAssignExpr(this);
         }
     }
 }

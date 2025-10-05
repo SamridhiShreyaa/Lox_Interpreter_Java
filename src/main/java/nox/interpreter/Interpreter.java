@@ -17,6 +17,13 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     }
 
     @Override
+    public Object visitAssignExpr(Expr.Assign expr) {
+        Object value = evaluate(expr.value);
+        environment.assign(expr.name, value, expr.line);
+        return value;
+    }
+
+    @Override
     public Object visitLiteralExpr(Expr.Literal expr) {
         Object value = expr.value;
         return value;

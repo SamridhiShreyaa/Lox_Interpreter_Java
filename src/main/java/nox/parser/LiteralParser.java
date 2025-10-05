@@ -17,6 +17,21 @@ public class LiteralParser {
             source = source.substring(1, source.length() - 1).trim();
         }
 
+        // Check for assignment (right-associative, lowest precedence)
+        // We need to find = that's not part of ==, !=, <=, >=
+        int assignIndex = findAssignmentIndex(source);
+        if(assignIndex != -1){
+            String leftPart = source.substring(0, assignIndex).trim();
+            String rightPart = source.substring(assignIndex + 1).trim();
+            if(leftPart.isEmpty() || rightPart.isEmpty()){
+                throw new RuntimeException("Invalid assignment expression: " + source);
+            }
+            if(!isValidIdentifier(leftPart)){
+                throw new RuntimeException("Invalid variable name in assignment: " + leftPart);
+            }
+            Expr value = parseLiteral(rightPart, line);
+            return new Expr.Assign(leftPart, value, line);
+        }
         // Step 1: Binary operator split (lowest precedence: left-to-right)
         // Proper precedence order: equality, comparison, term, factor
         String[] equalityOps = { "==", "!=" };
@@ -222,5 +237,34 @@ public class LiteralParser {
             }
         }
         return depth == 0;
+    }
+
+    private static int findAssignmentIndex(String source) {
+        int depth = 0;
+        boolean inString = false;
+        
+        for (int i = 0; i < source.length(); i++) {
+            char c = source.charAt(i);
+            
+            if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
+                inString = !inString;
+            }
+            
+            if (!inString) {
+                if (c == '(') depth++;
+                else if (c == ')') depth--;
+                else if (c == '=' && depth == 0) {
+                    if (i > 0 && (source.charAt(i-1) == '!' || source.charAt(i-1) == '=' || 
+                            source.charAt(i-1) == '<' || source.charAt(i-1) == '>')) {
+                    continue;
+                }
+                if (i + 1 < source.length() && source.charAt(i+1) == '=') {
+                    continue;
+                }
+                return i;
+                }
+            }
+        }
+        return -1;
     }
 }
