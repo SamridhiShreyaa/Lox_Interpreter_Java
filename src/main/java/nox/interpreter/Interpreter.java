@@ -119,6 +119,25 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         environment.define(stmt.name, value);
         return null;
     }
+
+    @Override
+    public Object visitLogicalExpr(Expr.Logical expr) {
+        Object left = evaluate(expr.left);
+        
+        // Short-circuit evaluation for OR
+        if (expr.operator.type.equals("OR")) {
+            if (isTruth(left)) {
+                return left;  // Return first truthy value
+            }
+        } else {
+            // Short-circuit evaluation for AND
+            if (!isTruth(left)) {
+                return left;  // Return first falsy value
+            }
+        }
+        // Evaluate right side only if needed
+        return evaluate(expr.right);
+    }
     
     public void execute(Stmt stmt) {
         stmt.accept(this);

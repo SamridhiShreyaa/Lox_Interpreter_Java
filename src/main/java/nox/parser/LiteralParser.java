@@ -32,6 +32,32 @@ public class LiteralParser {
             Expr value = parseLiteral(rightPart, line);
             return new Expr.Assign(leftPart, value, line);
         }
+
+        //  Parse logical OR (lower precedence than AND)
+        int splitIndex = findLogicalOr(source);
+        if (splitIndex != -1) {
+            String leftPart = source.substring(0, splitIndex).trim();
+            String rightPart = source.substring(splitIndex + 2).trim();
+            if (leftPart.isEmpty() || rightPart.isEmpty()) {
+                throw new RuntimeException("Invalid logical expression: " + source);
+            }
+            Expr left = parseLiteral(leftPart, line);
+            Expr right = parseLiteral(rightPart, line);
+            return new Expr.Logical(left, new Token("OR", "or", null, line), right);
+        }
+
+        // Parse logical AND (higher precedence than OR)
+        splitIndex = findLogicalAnd(source);
+        if (splitIndex != -1) {
+            String leftPart = source.substring(0, splitIndex).trim();
+            String rightPart = source.substring(splitIndex + 3).trim();
+            if (leftPart.isEmpty() || rightPart.isEmpty()) {
+                throw new RuntimeException("Invalid logical expression: " + source);
+            }
+            Expr left = parseLiteral(leftPart, line);
+            Expr right = parseLiteral(rightPart, line);
+            return new Expr.Logical(left, new Token("AND", "and", null, line), right);
+        }
         // Step 1: Binary operator split (lowest precedence: left-to-right)
         // Proper precedence order: equality, comparison, term, factor
         String[] equalityOps = { "==", "!=" };
@@ -40,7 +66,7 @@ public class LiteralParser {
         String[] factorOps = { "*", "/" };
         
         // Parse equality operators first (lowest precedence)
-        int splitIndex = findSplitIndex(source, equalityOps);
+        splitIndex = findSplitIndex(source, equalityOps);
         if (splitIndex != -1) {
             for (String op : equalityOps) {
                 if (source.startsWith(op, splitIndex)) {
@@ -262,6 +288,62 @@ public class LiteralParser {
                     continue;
                 }
                 return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+        // Find rightmost 'or' at top level (searching right-to-left for left-associativity)
+    private static int findLogicalOr(String source) {
+        int depth = 0;
+        boolean inString = false;
+        
+        for (int i = source.length() - 1; i >= 0; i--) {
+            char c = source.charAt(i);
+            
+            if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
+                inString = !inString;
+            }
+            
+            if (!inString) {
+                if (c == ')') depth++;
+                else if (c == '(') depth--;
+                else if (depth == 0 && i + 2 <= source.length()) {
+                    // Check for "or"
+                    if (source.startsWith("or", i) && 
+                        (i == 0 || !Character.isJavaIdentifierPart(source.charAt(i-1))) &&
+                        (i+2 >= source.length() || !Character.isJavaIdentifierPart(source.charAt(i+2)))) {
+                        return i;
+                    }
+                }
+            }
+        }
+        return -1;
+    }
+
+    // Find rightmost 'and' at top level
+    private static int findLogicalAnd(String source) {
+        int depth = 0;
+        boolean inString = false;
+        
+        for (int i = source.length() - 1; i >= 0; i--) {
+            char c = source.charAt(i);
+            
+            if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
+                inString = !inString;
+            }
+            
+            if (!inString) {
+                if (c == ')') depth++;
+                else if (c == '(') depth--;
+                else if (depth == 0 && i + 3 <= source.length()) {
+                    // Check for "and"
+                    if (source.startsWith("and", i) && 
+                        (i == 0 || !Character.isJavaIdentifierPart(source.charAt(i-1))) &&
+                        (i+3 >= source.length() || !Character.isJavaIdentifierPart(source.charAt(i+3)))) {
+                        return i;
+                    }
                 }
             }
         }
