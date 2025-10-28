@@ -62,6 +62,7 @@ public class StatementParser {
             
             if (match("if")) return ifStatement();
             if (match("while")) return whileStatement();
+            if (match("for")) return forStatement();
             if (peek() == '{') return blockStatement();
             if (match("print")) return printStatement();
             
@@ -149,6 +150,68 @@ public class StatementParser {
             return new Stmt.Expression(expression);
         }
         
+        private Stmt forStatement() {
+            skipWhitespace();
+            consume('(', "Expect '(' after 'for'.");
+            
+            // Parse initializer
+            Stmt initializer = null;
+            skipWhitespace();
+            if (peek() == ';') {
+                advance();
+            } 
+            else if (match("var")) {
+                initializer = varDeclaration();
+            } 
+            else {
+                initializer = expressionStatement();
+            }
+
+            // Parse condition
+            Expr condition = null;
+            skipWhitespace();
+            if (peek() != ';') {
+                int exprLine = line;
+                String condExpr = parseExpression();
+                condition = LiteralParser.parseLiteral(condExpr, exprLine);
+            }
+            consume(';', "Expect ';' after loop condition.");
+
+            // Parse increment
+            Expr increment = null;
+            skipWhitespace();
+            if (peek() != ')') {
+                int exprLine = line;
+                String incExpr = parseExpression();
+                increment = LiteralParser.parseLiteral(incExpr, exprLine);
+            }
+            consume(')', "Expect ')' after for clauses.");
+
+            skipWhitespace();
+            Stmt body = statement();
+
+            // Desugar: for loop -> while loop
+            // If there's an increment, add it to the end of the body
+            if (increment != null) {
+                body = new Stmt.Block(java.util.Arrays.asList(
+                    body,
+                    new Stmt.Expression(increment)
+                ));
+            }
+            
+            // Create while loop with condition (default to true if omitted)
+            if (condition == null) {
+                condition = new Expr.Literal(true);
+            }
+            body = new Stmt.While(condition, body);
+            
+            // If there's an initializer, run it before the loop
+            if (initializer != null) {
+                body = new Stmt.Block(java.util.Arrays.asList(initializer, body));
+            }
+            
+            return body;
+        } 
         // Parse expression until semicolon, respecting string literals and nested structures
         private String parseExpression() {
             StringBuilder expr = new StringBuilder();
@@ -321,6 +384,61 @@ public class StatementParser {
         
         private boolean isAtEnd() {
             return current >= source.length();
+        }
+        
+        // Parse until semicolon (for condition clause)
+        private String parseUntilSemicolon() {
+            StringBuilder result = new StringBuilder();
+            boolean inString = false;
+            int parenDepth = 0;
+            
+            while (!isAtEnd() && (peek() != ';' || parenDepth > 0 || inString)) {
+                char c = peek();
+                if (c == '\n') line++;
+                
+                if (c == '"' && (current == 0 || source.charAt(current - 1) != '\\')) {
+                    inString = !inString;
+                }
+                
+                if (!inString) {
+                    if (c == '(') parenDepth++;
+                    if (c == ')') parenDepth--;
+                }
+                
+                result.append(c);
+                advance();
+            }
+            
+            return result.toString().trim();
+        }
+
+        // Parse until closing paren (for increment clause)
+        private String parseUntilCloseParen() {
+            StringBuilder result = new StringBuilder();
+            boolean inString = false;
+            int parenDepth = 0;
+            
+            while (!isAtEnd()) {
+                char c = peek();
+                if (c == '\n') line++;
+                
+                if (c == '"' && (current == 0 || source.charAt(current - 1) != '\\')) {
+                    inString = !inString;
+                }
+                
+                if (!inString) {
+                    if (c == '(') parenDepth++;
+                    if (c == ')') {
+                        if (parenDepth == 0) break;
+                        parenDepth--;
+                    }
+                }
+                
+                result.append(c);
+                advance();
+            }
+            
+            return result.toString().trim();
         }
     }
 }
