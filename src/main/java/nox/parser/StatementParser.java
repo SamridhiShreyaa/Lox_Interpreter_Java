@@ -62,7 +62,7 @@ public class StatementParser {
             
             if (match("if")) return ifStatement();
             if (match("while")) return whileStatement();
-            if (match("for")) return forStatement();
+            if (match("for")) return forStatement();  // Added this line
             if (peek() == '{') return blockStatement();
             if (match("print")) return printStatement();
             
@@ -182,7 +182,7 @@ public class StatementParser {
             skipWhitespace();
             if (peek() != ')') {
                 int exprLine = line;
-                String incExpr = parseExpression();
+                String incExpr = parseUntilCloseParen();
                 increment = LiteralParser.parseLiteral(incExpr, exprLine);
             }
             consume(')', "Expect ')' after for clauses.");
@@ -212,6 +212,7 @@ public class StatementParser {
             
             return body;
         } 
+        
         // Parse expression until semicolon, respecting string literals and nested structures
         private String parseExpression() {
             StringBuilder expr = new StringBuilder();
@@ -300,7 +301,8 @@ public class StatementParser {
                 identifier.equals("nil") || identifier.equals("print") || 
                 identifier.equals("var") || identifier.equals("if") || 
                 identifier.equals("else") || identifier.equals("while") ||
-                identifier.equals("for")) {
+                identifier.equals("for") || identifier.equals("and") || 
+                identifier.equals("or")) {
                 throw new RuntimeException("Cannot use reserved word as identifier: " + identifier);
             }
             
@@ -385,34 +387,8 @@ public class StatementParser {
         private boolean isAtEnd() {
             return current >= source.length();
         }
-        
-        // Parse until semicolon (for condition clause)
-        private String parseUntilSemicolon() {
-            StringBuilder result = new StringBuilder();
-            boolean inString = false;
-            int parenDepth = 0;
-            
-            while (!isAtEnd() && (peek() != ';' || parenDepth > 0 || inString)) {
-                char c = peek();
-                if (c == '\n') line++;
-                
-                if (c == '"' && (current == 0 || source.charAt(current - 1) != '\\')) {
-                    inString = !inString;
-                }
-                
-                if (!inString) {
-                    if (c == '(') parenDepth++;
-                    if (c == ')') parenDepth--;
-                }
-                
-                result.append(c);
-                advance();
-            }
-            
-            return result.toString().trim();
-        }
 
-        // Parse until closing paren (for increment clause)
+        // Parse until closing paren (for increment clause in for loop)
         private String parseUntilCloseParen() {
             StringBuilder result = new StringBuilder();
             boolean inString = false;
@@ -420,20 +396,23 @@ public class StatementParser {
             
             while (!isAtEnd()) {
                 char c = peek();
-                if (c == '\n') line++;
                 
                 if (c == '"' && (current == 0 || source.charAt(current - 1) != '\\')) {
                     inString = !inString;
                 }
                 
                 if (!inString) {
-                    if (c == '(') parenDepth++;
                     if (c == ')') {
-                        if (parenDepth == 0) break;
+                        if (parenDepth == 0) {
+                            break;  // Stop at the closing paren, don't consume it
+                        }
                         parenDepth--;
+                    } else if (c == '(') {
+                        parenDepth++;
                     }
                 }
                 
+                if (c == '\n') line++;
                 result.append(c);
                 advance();
             }
