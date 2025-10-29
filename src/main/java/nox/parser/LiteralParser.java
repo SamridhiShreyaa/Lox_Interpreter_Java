@@ -147,24 +147,45 @@ public class LiteralParser {
             }
         }
 
-        // Step 3: Boolean and nil
+        // Step 3: Function call (check before keywords/literals)
+        int parenIndex = findFunctionCall(source);
+        if (parenIndex != -1) {
+            String functionName = source.substring(0, parenIndex).trim();
+            
+            // Extract arguments from parentheses
+            String argsString = source.substring(parenIndex + 1, source.length() - 1).trim();
+            java.util.List<Expr> arguments = new java.util.ArrayList<>();
+            
+            if (!argsString.isEmpty()) {
+                // Parse comma-separated arguments
+                java.util.List<String> argStrings = splitArguments(argsString);
+                for (String argStr : argStrings) {
+                    arguments.add(parseLiteral(argStr.trim(), line));
+                }
+            }
+            
+            Expr callee = new Expr.Variable(functionName, line);
+            return new Expr.Call(callee, new Token("LEFT_PAREN", "(", null, line), arguments, line);
+        }
+
+        // Step 4: Boolean and nil
         switch (source) {
             case "true": return new Expr.Literal(true);
             case "false": return new Expr.Literal(false);
             case "nil": return new Expr.Literal(null);
         }
 
-        // Step 4: String literal
+        // Step 5: String literal
         if (source.startsWith("\"") && source.endsWith("\"") && source.length() >= 2) {
             String content = source.substring(1, source.length() - 1);
             return new Expr.Literal(content);
         }
 
-        // Step 5: Number
+        // Step 6: Number
         try {
             return new Expr.Literal(Double.parseDouble(source));
         } catch (NumberFormatException e) {
-            // Step 6: Variable identifier
+            // Step 7: Variable identifier
             if (isValidIdentifier(source)) {
                 return new Expr.Variable(source, line);
             }
@@ -218,8 +239,11 @@ public class LiteralParser {
         for (int i = 1; i < s.length(); i++) {
             if (!Character.isJavaIdentifierPart(s.charAt(i))) return false;
         }
+        // Updated reserved words list
         if (s.equals("true") || s.equals("false") || s.equals("nil") || 
-            s.equals("print") || s.equals("var")) {
+            s.equals("print") || s.equals("var") || s.equals("and") || 
+            s.equals("or") || s.equals("if") || s.equals("else") || 
+            s.equals("while") || s.equals("for")) {
             return false;
         }
         return true;
@@ -350,7 +374,7 @@ public class LiteralParser {
         return -1;
     }
 
-        // Check if source is a function call (identifier followed by parentheses)
+    // Check if source is a function call (identifier followed by parentheses)
     private static int findFunctionCall(String source) {
         if (!source.endsWith(")")) return -1;
         
@@ -371,8 +395,20 @@ public class LiteralParser {
                     if (depth == 0) {
                         // Found matching opening paren
                         String beforeParen = source.substring(0, i).trim();
-                        if (!beforeParen.isEmpty() && isValidIdentifier(beforeParen)) {
-                            return i;
+                        // Check if it looks like an identifier (allow any valid identifier pattern)
+                        if (!beforeParen.isEmpty() && 
+                            Character.isJavaIdentifierStart(beforeParen.charAt(0))) {
+                            // Verify entire name is valid identifier characters
+                            boolean validName = true;
+                            for (int j = 1; j < beforeParen.length(); j++) {
+                                if (!Character.isJavaIdentifierPart(beforeParen.charAt(j))) {
+                                    validName = false;
+                                    break;
+                                }
+                            }
+                            if (validName) {
+                                return i;
+                            }
                         }
                         return -1;
                     }
@@ -380,5 +416,43 @@ public class LiteralParser {
             }
         }
         return -1;
+    }
+
+    // Split comma-separated arguments, respecting parentheses and strings
+    private static java.util.List<String> splitArguments(String argsString) {
+        java.util.List<String> args = new java.util.ArrayList<>();
+        if (argsString.trim().isEmpty()) {
+            return args;
+        }
+        
+        StringBuilder currentArg = new StringBuilder();
+        int depth = 0;
+        boolean inString = false;
+        
+        for (int i = 0; i < argsString.length(); i++) {
+            char c = argsString.charAt(i);
+            
+            if (c == '"' && (i == 0 || argsString.charAt(i-1) != '\\')) {
+                inString = !inString;
+            }
+            
+            if (!inString) {
+                if (c == '(') depth++;
+                else if (c == ')') depth--;
+                else if (c == ',' && depth == 0) {
+                    args.add(currentArg.toString().trim());
+                    currentArg = new StringBuilder();
+                    continue;
+                }
+            }
+            
+            currentArg.append(c);
+        }
+        
+        if (currentArg.length() > 0) {
+            args.add(currentArg.toString().trim());
+        }
+        
+        return args;
     }
 }
