@@ -294,7 +294,7 @@ public class LiteralParser {
         return -1;
     }
 
-        // Find rightmost 'or' at top level (searching right-to-left for left-associativity)
+    // Find rightmost 'or' at top level (searching right-to-left for left-associativity)
     private static int findLogicalOr(String source) {
         int depth = 0;
         boolean inString = false;
@@ -343,6 +343,38 @@ public class LiteralParser {
                         (i == 0 || !Character.isJavaIdentifierPart(source.charAt(i-1))) &&
                         (i+3 >= source.length() || !Character.isJavaIdentifierPart(source.charAt(i+3)))) {
                         return i;
+                    }
+                }
+            }
+        }
+        return -1;
+    }
+
+        // Check if source is a function call (identifier followed by parentheses)
+    private static int findFunctionCall(String source) {
+        if (!source.endsWith(")")) return -1;
+        
+        int depth = 0;
+        boolean inString = false;
+        
+        for (int i = source.length() - 1; i >= 0; i--) {
+            char c = source.charAt(i);
+            
+            if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
+                inString = !inString;
+            }
+            
+            if (!inString) {
+                if (c == ')') depth++;
+                else if (c == '(') {
+                    depth--;
+                    if (depth == 0) {
+                        // Found matching opening paren
+                        String beforeParen = source.substring(0, i).trim();
+                        if (!beforeParen.isEmpty() && isValidIdentifier(beforeParen)) {
+                            return i;
+                        }
+                        return -1;
                     }
                 }
             }
