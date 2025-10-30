@@ -18,6 +18,7 @@ public class Environment {
         this.enclosing = enclosing;
     }
 
+    
     public void define(String name, Object value) {
         values.put(name, value);
     }

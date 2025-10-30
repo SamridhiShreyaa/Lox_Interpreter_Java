@@ -4,6 +4,8 @@ import java.util.ArrayList;
 
 import nox.interpreter.RuntimeError;
 import nox.interpreter.Environment;
+import nox.interpreter.LoxCallable;
+import nox.interpreter.ClockFunction;
 
 import nox.parser.Stmt;
 import nox.parser.Expr;
@@ -34,6 +36,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         executeBlock(stmt.statements, new Environment(environment));
         return null;
     }
+    
     private void executeBlock(List<Stmt> statements, Environment newEnv) {
         Environment previous = this.environment;
         try {
@@ -145,7 +148,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         return evaluate(expr.right);
     }
 
-        @Override
+    @Override
     public Object visitCallExpr(Expr.Call expr) {
         Object callee = evaluate(expr.callee);
 
