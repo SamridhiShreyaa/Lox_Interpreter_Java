@@ -46,6 +46,15 @@ public class StatementParser {
             String name = parseIdentifier();
             
             skipWhitespace();
+            Expr.Variable superclass = null;
+            if (peek() == '<') {
+                advance();
+                skipWhitespace();
+                String superclassName = parseIdentifier();
+                superclass = new Expr.Variable(superclassName, line);
+                skipWhitespace();
+            }
+            
             consume('{', "Expect '{' before class body.");
             
             // Parse methods
@@ -101,7 +110,7 @@ public class StatementParser {
             
             consume('}', "Expect '}' after class body.");
             
-            return new Stmt.Class(name, methods, declarationLine);
+            return new Stmt.Class(name, superclass, methods, declarationLine);
         }
         
         private Stmt functionDeclaration() {

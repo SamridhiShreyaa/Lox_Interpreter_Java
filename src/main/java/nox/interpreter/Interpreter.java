@@ -162,6 +162,15 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
     @Override
     public Void visitClassStmt(Stmt.Class stmt) {
+        Object superclass = null;
+        if (stmt.superclass != null) {
+            superclass = evaluate(stmt.superclass);
+            if (!(superclass instanceof LoxClass)) {
+                Token token = new Token("IDENTIFIER", stmt.superclass.name, null, stmt.superclass.line);
+                throw new RuntimeError(token, "Superclass must be a class.");
+            }
+        }
+        
         environment.define(stmt.name, null);
         
         Map<String, LoxFunction> methods = new HashMap<>();
@@ -171,7 +180,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
             methods.put(method.name, function);
         }
         
-        LoxClass klass = new LoxClass(stmt.name, methods);
+        LoxClass klass = new LoxClass(stmt.name, (LoxClass)superclass, methods);
         environment.assign(stmt.name, klass, stmt.line);
         return null;
     }

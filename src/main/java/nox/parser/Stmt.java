@@ -142,11 +142,13 @@ public abstract class Stmt {
 
     public static class Class extends Stmt {
         public final String name;
+        public final Expr.Variable superclass;
         public final java.util.List<Function> methods;
         public final int line;
 
-        public Class(String name, java.util.List<Function> methods, int line) {
+        public Class(String name, Expr.Variable superclass, java.util.List<Function> methods, int line) {
             this.name = name;
+            this.superclass = superclass;
             this.methods = methods;
             this.line = line;
         }

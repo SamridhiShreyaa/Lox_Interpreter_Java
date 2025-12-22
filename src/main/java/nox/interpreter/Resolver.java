@@ -134,6 +134,13 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         declare(stmt.name, stmt.line);
         define(stmt.name);
 
+        if (stmt.superclass != null) {
+            if (stmt.name.equals(stmt.superclass.name)) {
+                throw new ResolverError(stmt.superclass.line, stmt.superclass.name, "A class can't inherit from itself.");
+            }
+            resolve(stmt.superclass);
+        }
+
         beginScope();
         scopes.peek().put("this", true);
 
