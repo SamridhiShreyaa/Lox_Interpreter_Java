@@ -26,6 +26,21 @@ public class LiteralParser {
             if(leftPart.isEmpty() || rightPart.isEmpty()){
                 throw new RuntimeException("Invalid assignment expression: " + source);
             }
+            
+            // Check if this is a property assignment (obj.prop = value)
+            int dotIndex = leftPart.lastIndexOf('.');
+            if (dotIndex > 0 && dotIndex < leftPart.length() - 1) {
+                String objectPart = leftPart.substring(0, dotIndex).trim();
+                String propertyName = leftPart.substring(dotIndex + 1).trim();
+                
+                if (isValidIdentifier(propertyName)) {
+                    Expr object = parseLiteral(objectPart, line);
+                    Expr value = parseLiteral(rightPart, line);
+                    return new Expr.Set(object, propertyName, value, line);
+                }
+            }
+            
+            // Regular variable assignment
             if(!isValidIdentifier(leftPart)){
                 throw new RuntimeException("Invalid variable name in assignment: " + leftPart);
             }
@@ -147,9 +162,9 @@ public class LiteralParser {
             }
         }
 
-        // Step 3: Function call (check before keywords/literals)
-        // Handle chained calls like foo()() or foo()(arg)
-        Expr expr = tryParseCall(source, line);
+        // Step 3: Function call and property access
+        // Handle chained calls like foo()() or foo()(arg) and property access like obj.prop
+        Expr expr = tryParseCallOrProperty(source, line);
         if (expr != null) {
             return expr;
         }
@@ -516,6 +531,88 @@ public class LiteralParser {
         }
         
         return callee;
+    }
+
+    // Try to parse function calls and property access, handling chains like obj.prop.foo()
+    private static Expr tryParseCallOrProperty(String source, int line) {
+        // First try the original call parsing
+        Expr callExpr = tryParseCall(source, line);
+        if (callExpr != null) {
+            return callExpr;
+        }
+        
+        // Check for property access (dot notation)
+        // Find the rightmost dot that's not inside parentheses or strings
+        int dotIndex = findPropertyAccessDot(source);
+        if (dotIndex > 0) {
+            String objectPart = source.substring(0, dotIndex).trim();
+            String propertyPart = source.substring(dotIndex + 1).trim();
+            
+            // Property name should be a valid identifier or could have more chaining
+            if (!propertyPart.isEmpty()) {
+                // Check if propertyPart is a simple identifier
+                if (isValidIdentifier(propertyPart)) {
+                    Expr object = parseLiteral(objectPart, line);
+                    return new Expr.Get(object, propertyPart, line);
+                }
+                // Check if propertyPart has method call like prop()
+                else if (propertyPart.contains("(")) {
+                    // Parse object.method() - method is a property access followed by a call
+                    Expr object = parseLiteral(objectPart, line);
+                    Expr property = tryParseCallOrProperty(propertyPart, line);
+                    if (property != null && property instanceof Expr.Call) {
+                        // Replace the callee of the call with a Get expression
+                        Expr.Call call = (Expr.Call) property;
+                        Expr getExpr = new Expr.Get(object, extractCallableName(call.callee), line);
+                        return new Expr.Call(getExpr, call.paren, call.arguments, line);
+                    }
+                }
+            }
+        }
+        
+        return null;
+    }
+
+    // Find the position of a property access dot (.) that's not inside parentheses or strings
+    private static int findPropertyAccessDot(String source) {
+        int depth = 0;
+        boolean inString = false;
+        int lastDot = -1;
+        
+        for (int i = 0; i < source.length(); i++) {
+            char c = source.charAt(i);
+            
+            if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
+                inString = !inString;
+            }
+            
+            if (!inString) {
+                if (c == '(') depth++;
+                else if (c == ')') depth--;
+                else if (c == '.' && depth == 0) {
+                    // Make sure it's not a number literal like 3.14
+                    if (i > 0 && i < source.length() - 1) {
+                        char before = source.charAt(i - 1);
+                        char after = source.charAt(i + 1);
+                        if (!Character.isDigit(before) || !Character.isDigit(after)) {
+                            lastDot = i;
+                        }
+                    } else {
+                        lastDot = i;
+                    }
+                }
+            }
+        }
+        
+        return lastDot;
+    }
+
+    // Extract the callable name from an expression (for simple cases)
+    private static String extractCallableName(Expr expr) {
+        if (expr instanceof Expr.Variable) {
+            return ((Expr.Variable) expr).name;
+        }
+        return ""; // fallback
     }
     
     // Parse a primary expression (literal or identifier)

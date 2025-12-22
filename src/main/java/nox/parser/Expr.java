@@ -7,11 +7,11 @@ public abstract class Expr {
         R visitLiteralExpr(Literal expr);
         R visitVariableExpr(Variable expr);
         R visitAssignExpr(Assign expr);
-        R visitLogicalExpr(Logical expr);  
+        R visitLogicalExpr(Logical expr);
         R visitCallExpr(Call expr);
-    }
-
-    public abstract <R> R accept(Visitor<R> visitor);
+        R visitGetExpr(Get expr);
+        R visitSetExpr(Set expr);
+    }    public abstract <R> R accept(Visitor<R> visitor);
 
     public static class Binary extends Expr {
         public final Expr left;
@@ -124,5 +124,41 @@ public abstract class Expr {
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitCallExpr(this);
         }
-    }                           
+    }
+
+    public static class Get extends Expr {
+        public final Expr object;
+        public final String name;
+        public final int line;
+
+        public Get(Expr object, String name, int line) {
+            this.object = object;
+            this.name = name;
+            this.line = line;
+        }
+
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitGetExpr(this);
+        }
+    }
+
+    public static class Set extends Expr {
+        public final Expr object;
+        public final String name;
+        public final Expr value;
+        public final int line;
+
+        public Set(Expr object, String name, Expr value, int line) {
+            this.object = object;
+            this.name = name;
+            this.value = value;
+            this.line = line;
+        }
+
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitSetExpr(this);
+        }
+    }
 }
