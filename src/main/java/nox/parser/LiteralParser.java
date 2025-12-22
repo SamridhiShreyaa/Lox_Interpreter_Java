@@ -614,7 +614,7 @@ public class LiteralParser {
             } else if (op instanceof DotOp) {
                 DotOp dot = (DotOp) op;
                 // Find the property name after the dot
-                int nextOpPos = findNextOpPosition(operations, dot);
+                int nextOpPos = findNextOpPosition(operations, dot, source.length());
                 String propName = source.substring(dot.pos + 1, nextOpPos).trim();
                 
                 if (!propName.isEmpty() && isValidIdentifier(propName)) {
@@ -645,7 +645,7 @@ public class LiteralParser {
         return -1;
     }
     
-    private static int findNextOpPosition(java.util.List<Object> operations, DotOp current) {
+    private static int findNextOpPosition(java.util.List<Object> operations, DotOp current, int sourceLength) {
         int currentIdx = -1;
         for (int i = 0; i < operations.size(); i++) {
             if (operations.get(i) instanceof DotOp && ((DotOp)operations.get(i)).pos == current.pos) {
@@ -655,13 +655,13 @@ public class LiteralParser {
         }
         
         if (currentIdx == -1 || currentIdx + 1 >= operations.size()) {
-            return Integer.MAX_VALUE;
+            return sourceLength;
         }
         
         Object next = operations.get(currentIdx + 1);
         if (next instanceof CallOp) return ((CallOp) next).start;
         if (next instanceof DotOp) return ((DotOp) next).pos;
-        return Integer.MAX_VALUE;
+        return sourceLength;
     }
     
     private static int findMatchingParen(String source, int openIdx) {
