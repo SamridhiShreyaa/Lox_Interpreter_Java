@@ -71,6 +71,11 @@ public class Main {
                 Interpreter interpreter = new Interpreter();
                 try {
                     List<Stmt> statements = StatementParser.parse(fileContents.trim());
+                    
+                    // Resolve variables before execution
+                    Resolver resolver = new Resolver(interpreter);
+                    resolver.resolve(statements);
+                    
                     interpreter.executeAll(statements);
                     System.exit(0);
                 } catch (RuntimeError error) {

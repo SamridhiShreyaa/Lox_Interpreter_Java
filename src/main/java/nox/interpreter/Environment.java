@@ -46,4 +46,20 @@ public class Environment {
         Token token = new Token("IDENTIFIER", name, null, line);
         throw new RuntimeError(token, "Undefined variable '" + name + "'.");
     }
+
+    public Environment ancestor(int distance) {
+        Environment environment = this;
+        for (int i = 0; i < distance; i++) {
+            environment = environment.enclosing;
+        }
+        return environment;
+    }
+
+    public Object getAt(int distance, String name) {
+        return ancestor(distance).values.get(name);
+    }
+
+    public void assignAt(int distance, String name, Object value) {
+        ancestor(distance).values.put(name, value);
+    }
 }

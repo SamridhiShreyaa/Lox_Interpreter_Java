@@ -1,6 +1,8 @@
 package nox.interpreter;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 import nox.interpreter.RuntimeError;
 import nox.interpreter.Environment;
@@ -16,6 +18,7 @@ import nox.parser.Token;
 public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
     private Environment environment = new Environment();
+    private final Map<Expr, Integer> locals = new HashMap<>();
 
     public Interpreter() {
         // Register native functions
@@ -26,10 +29,20 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         return expr.accept(this);
     }
 
+    public void resolve(Expr expr, int depth) {
+        locals.put(expr, depth);
+    }
+
     @Override
     public Object visitAssignExpr(Expr.Assign expr) {
         Object value = evaluate(expr.value);
-        environment.assign(expr.name, value, expr.line);
+        
+        Integer distance = locals.get(expr);
+        if (distance != null) {
+            environment.assignAt(distance, expr.name, value);
+        } else {
+            environment.assign(expr.name, value, expr.line);
+        }
         return value;
     }
 
@@ -81,7 +94,12 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
     @Override
     public Object visitVariableExpr(Expr.Variable expr) {
-        return environment.get(expr.name, expr.line);
+        Integer distance = locals.get(expr);
+        if (distance != null) {
+            return environment.getAt(distance, expr.name);
+        } else {
+            return environment.get(expr.name, expr.line);
+        }
     }
 
     @Override
