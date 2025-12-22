@@ -445,15 +445,27 @@ public class LiteralParser {
         Expr result = null;
         int pos = 0;
         
-        for (CallSite site : callSites) {
+        for (int i = 0; i < callSites.size(); i++) {
+            CallSite site = callSites.get(i);
             String beforeParen = source.substring(pos, site.start).trim();
             
             if (result == null) {
-                // First call - must be identifier
-                if (beforeParen.isEmpty() || !isValidCalleeIdentifier(beforeParen)) {
+                // First call - parse the primary expression (could be identifier, number, string, etc.)
+                if (beforeParen.isEmpty()) {
                     return null;
                 }
-                result = new Expr.Variable(beforeParen, line);
+                
+                // Check if it's just an identifier
+                if (isValidCalleeIdentifier(beforeParen)) {
+                    result = new Expr.Variable(beforeParen, line);
+                } else {
+                    // It's some other expression (number, string, etc.)
+                    // Parse it as a primary expression
+                    result = parsePrimary(beforeParen, line);
+                    if (result == null) {
+                        return null;
+                    }
+                }
             } else {
                 // Chained call - beforeParen should be empty
                 if (!beforeParen.isEmpty()) {
@@ -482,6 +494,36 @@ public class LiteralParser {
         }
         
         return result;
+    }
+    
+    // Parse a primary expression (literal or identifier)
+    private static Expr parsePrimary(String source, int line) {
+        source = source.trim();
+        
+        // Boolean literals
+        if (source.equals("true")) return new Expr.Literal(true);
+        if (source.equals("false")) return new Expr.Literal(false);
+        if (source.equals("nil")) return new Expr.Literal(null);
+        
+        // String literal
+        if (source.startsWith("\"") && source.endsWith("\"") && source.length() >= 2) {
+            String content = source.substring(1, source.length() - 1);
+            return new Expr.Literal(content);
+        }
+        
+        // Number
+        try {
+            return new Expr.Literal(Double.parseDouble(source));
+        } catch (NumberFormatException e) {
+            // Not a number
+        }
+        
+        // Variable identifier
+        if (isValidCalleeIdentifier(source)) {
+            return new Expr.Variable(source, line);
+        }
+        
+        return null;
     }
     
     // Check if a string is a valid identifier that can be called
