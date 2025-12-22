@@ -148,24 +148,10 @@ public class LiteralParser {
         }
 
         // Step 3: Function call (check before keywords/literals)
-        int parenIndex = findFunctionCall(source);
-        if (parenIndex != -1) {
-            String functionName = source.substring(0, parenIndex).trim();
-            
-            // Extract arguments from parentheses
-            String argsString = source.substring(parenIndex + 1, source.length() - 1).trim();
-            java.util.List<Expr> arguments = new java.util.ArrayList<>();
-            
-            if (!argsString.isEmpty()) {
-                // Parse comma-separated arguments
-                java.util.List<String> argStrings = splitArguments(argsString);
-                for (String argStr : argStrings) {
-                    arguments.add(parseLiteral(argStr.trim(), line));
-                }
-            }
-            
-            Expr callee = new Expr.Variable(functionName, line);
-            return new Expr.Call(callee, new Token("LEFT_PAREN", "(", null, line), arguments, line);
+        // Handle chained calls like foo()() or foo()(arg)
+        Expr expr = tryParseCall(source, line);
+        if (expr != null) {
+            return expr;
         }
 
         // Step 4: Boolean and nil
@@ -417,6 +403,106 @@ public class LiteralParser {
             }
         }
         return -1;
+    }
+
+    // Try to parse function calls, handling chained calls like foo()()
+    private static Expr tryParseCall(String source, int line) {
+        // Find all parentheses pairs from left to right
+        java.util.List<CallSite> callSites = new java.util.ArrayList<>();
+        
+        int depth = 0;
+        boolean inString = false;
+        int parenStart = -1;
+        
+        for (int i = 0; i < source.length(); i++) {
+            char c = source.charAt(i);
+            
+            if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
+                inString = !inString;
+            }
+            
+            if (!inString) {
+                if (c == '(') {
+                    if (depth == 0) {
+                        parenStart = i;
+                    }
+                    depth++;
+                } else if (c == ')') {
+                    depth--;
+                    if (depth == 0 && parenStart != -1) {
+                        callSites.add(new CallSite(parenStart, i));
+                        parenStart = -1;
+                    }
+                }
+            }
+        }
+        
+        if (callSites.isEmpty()) {
+            return null;
+        }
+        
+        // Build the call expression from left to right
+        Expr result = null;
+        int pos = 0;
+        
+        for (CallSite site : callSites) {
+            String beforeParen = source.substring(pos, site.start).trim();
+            
+            if (result == null) {
+                // First call - must be identifier
+                if (beforeParen.isEmpty() || !isValidCalleeIdentifier(beforeParen)) {
+                    return null;
+                }
+                result = new Expr.Variable(beforeParen, line);
+            } else {
+                // Chained call - beforeParen should be empty
+                if (!beforeParen.isEmpty()) {
+                    return null;
+                }
+            }
+            
+            // Parse arguments
+            String argsString = source.substring(site.start + 1, site.end).trim();
+            java.util.List<Expr> arguments = new java.util.ArrayList<>();
+            
+            if (!argsString.isEmpty()) {
+                java.util.List<String> argStrings = splitArguments(argsString);
+                for (String argStr : argStrings) {
+                    arguments.add(parseLiteral(argStr.trim(), line));
+                }
+            }
+            
+            result = new Expr.Call(result, new Token("LEFT_PAREN", "(", null, line), arguments, line);
+            pos = site.end + 1;
+        }
+        
+        // Make sure we consumed the entire source
+        if (pos < source.length() && !source.substring(pos).trim().isEmpty()) {
+            return null;
+        }
+        
+        return result;
+    }
+    
+    // Check if a string is a valid identifier that can be called
+    private static boolean isValidCalleeIdentifier(String s) {
+        if (s.isEmpty()) return false;
+        if (!Character.isJavaIdentifierStart(s.charAt(0))) return false;
+        for (int i = 1; i < s.length(); i++) {
+            if (!Character.isJavaIdentifierPart(s.charAt(i))) return false;
+        }
+        return true;
+    }
+    
+    // Helper class to track call sites
+    private static class CallSite {
+        int start; // Index of '('
+        int end;   // Index of ')'
+        
+        CallSite(int start, int end) {
+            this.start = start;
+            this.end = end;
+        }
     }
 
     // Split comma-separated arguments, respecting parentheses and strings
