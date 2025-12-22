@@ -11,6 +11,7 @@ public abstract class Expr {
         R visitCallExpr(Call expr);
         R visitGetExpr(Get expr);
         R visitSetExpr(Set expr);
+        R visitThisExpr(This expr);
     }    public abstract <R> R accept(Visitor<R> visitor);
 
     public static class Binary extends Expr {
@@ -159,6 +160,19 @@ public abstract class Expr {
         @Override
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitSetExpr(this);
+        }
+    }
+
+    public static class This extends Expr {
+        public final int line;
+
+        public This(int line) {
+            this.line = line;
+        }
+
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitThisExpr(this);
         }
     }
 }

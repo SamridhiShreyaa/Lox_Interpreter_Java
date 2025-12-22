@@ -48,12 +48,60 @@ public class StatementParser {
             skipWhitespace();
             consume('{', "Expect '{' before class body.");
             
-            // For now, classes have empty bodies
+            // Parse methods
+            java.util.List<Stmt.Function> methods = new java.util.ArrayList<>();
             skipWhitespaceAndComments();
+            
+            while (!isAtEnd() && peek() != '}') {
+                skipWhitespaceAndComments();
+                if (peek() == '}') break;
+                
+                // Parse method (similar to function but without 'fun' keyword)
+                int methodLine = line;
+                String methodName = parseIdentifier();
+                
+                skipWhitespace();
+                consume('(', "Expect '(' after method name.");
+                
+                java.util.List<String> parameters = new java.util.ArrayList<>();
+                skipWhitespace();
+                
+                if (peek() != ')') {
+                    do {
+                        skipWhitespace();
+                        parameters.add(parseIdentifier());
+                        skipWhitespace();
+                        
+                        if (peek() == ',') {
+                            advance();
+                            skipWhitespace();
+                        } else {
+                            break;
+                        }
+                    } while (peek() != ')');
+                }
+                
+                consume(')', "Expect ')' after parameters.");
+                
+                skipWhitespace();
+                consume('{', "Expect '{' before method body.");
+                
+                java.util.List<Stmt> body = new java.util.ArrayList<>();
+                while (!isAtEnd() && peek() != '}') {
+                    skipWhitespaceAndComments();
+                    if (peek() == '}') break;
+                    body.add(declaration());
+                }
+                
+                consume('}', "Expect '}' after method body.");
+                
+                methods.add(new Stmt.Function(methodName, parameters, body, methodLine));
+                skipWhitespaceAndComments();
+            }
             
             consume('}', "Expect '}' after class body.");
             
-            return new Stmt.Class(name, declarationLine);
+            return new Stmt.Class(name, methods, declarationLine);
         }
         
         private Stmt functionDeclaration() {

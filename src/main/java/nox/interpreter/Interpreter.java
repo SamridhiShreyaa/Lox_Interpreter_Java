@@ -159,8 +159,16 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
     @Override
     public Void visitClassStmt(Stmt.Class stmt) {
-        LoxClass klass = new LoxClass(stmt.name);
-        environment.define(stmt.name, klass);
+        environment.define(stmt.name, null);
+        
+        Map<String, LoxFunction> methods = new HashMap<>();
+        for (Stmt.Function method : stmt.methods) {
+            LoxFunction function = new LoxFunction(method, environment);
+            methods.put(method.name, function);
+        }
+        
+        LoxClass klass = new LoxClass(stmt.name, methods);
+        environment.assign(stmt.name, klass, stmt.line);
         return null;
     }
 

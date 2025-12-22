@@ -144,10 +144,12 @@ public abstract class Stmt {
 
     public static class Class extends Stmt {
         public final String name;
+        public final java.util.List<Function> methods;
         public final int line;
 
-        public Class(String name, int line) {
+        public Class(String name, java.util.List<Function> methods, int line) {
             this.name = name;
+            this.methods = methods;
             this.line = line;
         }
 

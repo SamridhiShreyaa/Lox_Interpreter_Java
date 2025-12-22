@@ -17,6 +17,11 @@ public class LoxInstance {
             return fields.get(name);
         }
 
+        LoxFunction method = klass.findMethod(name);
+        if (method != null) {
+            return method.bind(this);
+        }
+
         Token token = new Token("IDENTIFIER", name, null, line);
         throw new RuntimeError(token, "Undefined property '" + name + "'.");
     }
