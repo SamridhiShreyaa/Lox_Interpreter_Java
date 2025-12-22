@@ -17,12 +17,13 @@ import nox.parser.Token;
 
 public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
 
-    private Environment environment = new Environment();
+    private final Environment globals = new Environment();
+    private Environment environment = globals;
     private final Map<Expr, Integer> locals = new HashMap<>();
 
     public Interpreter() {
         // Register native functions
-        environment.define("clock", new ClockFunction());
+        globals.define("clock", new ClockFunction());
     }
 
     public Object evaluate(Expr expr) {
@@ -41,7 +42,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         if (distance != null) {
             environment.assignAt(distance, expr.name, value);
         } else {
-            environment.assign(expr.name, value, expr.line);
+            globals.assign(expr.name, value, expr.line);
         }
         return value;
     }
@@ -98,7 +99,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         if (distance != null) {
             return environment.getAt(distance, expr.name);
         } else {
-            return environment.get(expr.name, expr.line);
+            return globals.get(expr.name, expr.line);
         }
     }
 
