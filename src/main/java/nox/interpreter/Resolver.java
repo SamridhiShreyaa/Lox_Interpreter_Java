@@ -11,10 +11,18 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     private final Interpreter interpreter;
     private final Stack<Map<String, Boolean>> scopes = new Stack<>();
     private ClassType currentClass = ClassType.NONE;
+    private FunctionType currentFunction = FunctionType.NONE;
 
     private enum ClassType {
         NONE,
         CLASS
+    }
+
+    private enum FunctionType {
+        NONE,
+        FUNCTION,
+        INITIALIZER,
+        METHOD
     }
 
     public Resolver(Interpreter interpreter) {
@@ -114,7 +122,7 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     public Void visitFunction(Stmt.Function stmt) {
         declare(stmt.name, stmt.line);
         define(stmt.name);
-        resolveFunction(stmt);
+        resolveFunction(stmt, FunctionType.FUNCTION);
         return null;
     }
 
@@ -130,7 +138,11 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         scopes.peek().put("this", true);
 
         for (Stmt.Function method : stmt.methods) {
-            resolveFunction(method);
+            FunctionType declaration = FunctionType.METHOD;
+            if (method.name.equals("init")) {
+                declaration = FunctionType.INITIALIZER;
+            }
+            resolveFunction(method, declaration);
         }
 
         endScope();
@@ -138,7 +150,10 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         return null;
     }
 
-    private void resolveFunction(Stmt.Function function) {
+    private void resolveFunction(Stmt.Function function, FunctionType type) {
+        FunctionType enclosingFunction = currentFunction;
+        currentFunction = type;
+        
         beginScope();
         for (String param : function.params) {
             declare(param, function.line);
@@ -146,6 +161,8 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         }
         resolve(function.body);
         endScope();
+        
+        currentFunction = enclosingFunction;
     }
 
     @Override
@@ -170,6 +187,10 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     @Override
     public Void visitReturnStmt(Stmt.Return stmt) {
+        if (currentFunction == FunctionType.INITIALIZER && stmt.value != null) {
+            throw new ResolverError(stmt.line, "return", "Can't return a value from an initializer.");
+        }
+        
         if (stmt.value != null) {
             resolve(stmt.value);
         }
