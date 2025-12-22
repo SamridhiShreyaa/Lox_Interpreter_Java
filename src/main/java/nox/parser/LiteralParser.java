@@ -407,8 +407,13 @@ public class LiteralParser {
 
     // Try to parse function calls, handling chained calls like foo()()
     private static Expr tryParseCall(String source, int line) {
-        // Find all parentheses pairs from left to right
-        java.util.List<CallSite> callSites = new java.util.ArrayList<>();
+        // Check if source ends with () pattern
+        if (!source.endsWith(")")) {
+            return null;
+        }
+        
+        // Find all matching parentheses pairs
+        java.util.List<CallSite> allParens = new java.util.ArrayList<>();
         
         int depth = 0;
         boolean inString = false;
@@ -430,9 +435,52 @@ public class LiteralParser {
                 } else if (c == ')') {
                     depth--;
                     if (depth == 0 && parenStart != -1) {
-                        callSites.add(new CallSite(parenStart, i));
+                        allParens.add(new CallSite(parenStart, i));
                         parenStart = -1;
                     }
+                }
+            }
+        }
+        
+        if (allParens.isEmpty()) {
+            return null;
+        }
+        
+        // Find which parentheses are function calls vs grouping
+        // A paren pair is a call if there's no space/operator before it
+        // or if it comes right after another closing paren
+        java.util.List<CallSite> callSites = new java.util.ArrayList<>();
+        
+        for (int i = 0; i < allParens.size(); i++) {
+            CallSite site = allParens.get(i);
+            
+            if (site.start == 0) {
+                // Starts at beginning - could be grouping like (false == false)
+                // Only a call if it's the last one
+                if (i == allParens.size() - 1) {
+                    continue; // Not a call, it's the whole expression
+                }
+            }
+            
+            // Check what comes before this paren
+            if (site.start > 0) {
+                char before = source.charAt(site.start - 1);
+                
+                // If preceded by ), it's a chained call
+                if (before == ')') {
+                    callSites.add(site);
+                }
+                // If preceded by identifier character, it's a call
+                else if (Character.isJavaIdentifierPart(before)) {
+                    callSites.add(site);
+                }
+                // If preceded by a digit, it's a call (like 22())
+                else if (Character.isDigit(before)) {
+                    callSites.add(site);
+                }
+                // If preceded by a quote, it's a call (like "str"())
+                else if (before == '"') {
+                    callSites.add(site);
                 }
             }
         }
@@ -441,39 +489,19 @@ public class LiteralParser {
             return null;
         }
         
-        // Build the call expression from left to right
-        Expr result = null;
-        int pos = 0;
+        // Parse the callee (everything before first call site)
+        CallSite firstCall = callSites.get(0);
+        String calleeStr = source.substring(0, firstCall.start).trim();
         
-        for (int i = 0; i < callSites.size(); i++) {
-            CallSite site = callSites.get(i);
-            String beforeParen = source.substring(pos, site.start).trim();
-            
-            if (result == null) {
-                // First call - parse the primary expression (could be identifier, number, string, etc.)
-                if (beforeParen.isEmpty()) {
-                    return null;
-                }
-                
-                // Check if it's just an identifier
-                if (isValidCalleeIdentifier(beforeParen)) {
-                    result = new Expr.Variable(beforeParen, line);
-                } else {
-                    // It's some other expression (number, string, etc.)
-                    // Parse it as a primary expression
-                    result = parsePrimary(beforeParen, line);
-                    if (result == null) {
-                        return null;
-                    }
-                }
-            } else {
-                // Chained call - beforeParen should be empty
-                if (!beforeParen.isEmpty()) {
-                    return null;
-                }
-            }
-            
-            // Parse arguments
+        if (calleeStr.isEmpty()) {
+            return null;
+        }
+        
+        // Recursively parse the callee
+        Expr callee = parseLiteral(calleeStr, line);
+        
+        // Build calls from left to right
+        for (CallSite site : callSites) {
             String argsString = source.substring(site.start + 1, site.end).trim();
             java.util.List<Expr> arguments = new java.util.ArrayList<>();
             
@@ -484,16 +512,10 @@ public class LiteralParser {
                 }
             }
             
-            result = new Expr.Call(result, new Token("LEFT_PAREN", "(", null, line), arguments, line);
-            pos = site.end + 1;
+            callee = new Expr.Call(callee, new Token("LEFT_PAREN", "(", null, line), arguments, line);
         }
         
-        // Make sure we consumed the entire source
-        if (pos < source.length() && !source.substring(pos).trim().isEmpty()) {
-            return null;
-        }
-        
-        return result;
+        return callee;
     }
     
     // Parse a primary expression (literal or identifier)
