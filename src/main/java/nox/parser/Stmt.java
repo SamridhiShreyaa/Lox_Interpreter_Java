@@ -48,10 +48,12 @@ public abstract class Stmt {
     public static class Var extends Stmt {
         public final String name;
         public final Expr initializer;
+        public final int line;
 
-        public Var(String name, Expr initializer) {
+        public Var(String name, Expr initializer, int line) {
             this.name = name;
             this.initializer = initializer;
+            this.line = line;
         }
 
         @Override
@@ -109,11 +111,13 @@ public abstract class Stmt {
         public final String name;
         public final java.util.List<String> params;
         public final java.util.List<Stmt> body;
+        public final int line;
 
-        public Function(String name, java.util.List<String> params, java.util.List<Stmt> body) {
+        public Function(String name, java.util.List<String> params, java.util.List<Stmt> body, int line) {
             this.name = name;
             this.params = params;
             this.body = body;
+            this.line = line;
         }
 
         @Override

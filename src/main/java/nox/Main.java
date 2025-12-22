@@ -78,6 +78,9 @@ public class Main {
                     
                     interpreter.executeAll(statements);
                     System.exit(0);
+                } catch (ResolverError error) {
+                    System.err.println("[line " + error.line + "] Error at '" + error.varName + "': " + error.getMessage());
+                    System.exit(65);
                 } catch (RuntimeError error) {
                     System.err.println(error.getMessage());
                     System.err.println("[line " + error.token.line + "]");

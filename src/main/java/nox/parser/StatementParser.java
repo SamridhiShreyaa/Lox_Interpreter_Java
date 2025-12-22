@@ -41,6 +41,7 @@ public class StatementParser {
         
         private Stmt functionDeclaration() {
             skipWhitespace();
+            int declarationLine = line;
             String name = parseIdentifier();
             
             skipWhitespace();
@@ -78,11 +79,12 @@ public class StatementParser {
             
             consume('}', "Expect '}' after function body.");
             
-            return new Stmt.Function(name, parameters, body);
+            return new Stmt.Function(name, parameters, body, declarationLine);
         }
         
         private Stmt varDeclaration() {
             skipWhitespace();
+            int declarationLine = line;
             String name = parseIdentifier();
             
             Expr initializer = null;
@@ -97,7 +99,7 @@ public class StatementParser {
             }
             
             consume(';', "Expect ';' after variable declaration.");
-            return new Stmt.Var(name, initializer);
+            return new Stmt.Var(name, initializer, declarationLine);
         }
         
         private Stmt statement() {

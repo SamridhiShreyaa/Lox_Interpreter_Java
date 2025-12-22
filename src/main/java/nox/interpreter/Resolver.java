@@ -37,9 +37,12 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         scopes.pop();
     }
 
-    private void declare(String name) {
+    private void declare(String name, int line) {
         if (scopes.isEmpty()) return;
         Map<String, Boolean> scope = scopes.peek();
+        if (scope.containsKey(name)) {
+            throw new ResolverError(line, name, "Already a variable with this name in this scope.");
+        }
         scope.put(name, false);
     }
 
@@ -67,7 +70,7 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     @Override
     public Void visitVarStmt(Stmt.Var stmt) {
-        declare(stmt.name);
+        declare(stmt.name, stmt.line);
         if (stmt.initializer != null) {
             resolve(stmt.initializer);
         }
@@ -94,7 +97,7 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     @Override
     public Void visitFunction(Stmt.Function stmt) {
-        declare(stmt.name);
+        declare(stmt.name, stmt.line);
         define(stmt.name);
         resolveFunction(stmt);
         return null;
@@ -103,7 +106,7 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     private void resolveFunction(Stmt.Function function) {
         beginScope();
         for (String param : function.params) {
-            declare(param);
+            declare(param, function.line);
             define(param);
         }
         resolve(function.body);
