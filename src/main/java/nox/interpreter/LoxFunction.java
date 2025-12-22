@@ -1,0 +1,38 @@
+package nox.interpreter;
+
+import java.util.List;
+import nox.parser.Stmt;
+
+public class LoxFunction implements LoxCallable {
+    private final Stmt.Function declaration;
+    private final Environment closure;
+
+    public LoxFunction(Stmt.Function declaration, Environment closure) {
+        this.declaration = declaration;
+        this.closure = closure;
+    }
+
+    @Override
+    public int arity() {
+        return declaration.params.size();
+    }
+
+    @Override
+    public Object call(Interpreter interpreter, List<Object> arguments) {
+        Environment environment = new Environment(closure);
+        
+        // Bind parameters to arguments
+        for (int i = 0; i < declaration.params.size(); i++) {
+            environment.define(declaration.params.get(i), arguments.get(i));
+        }
+
+        // Execute the function body
+        interpreter.executeBlock(declaration.body, environment);
+        return null;
+    }
+
+    @Override
+    public String toString() {
+        return "<fn " + declaration.name + ">";
+    }
+}

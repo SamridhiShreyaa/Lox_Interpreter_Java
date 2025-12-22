@@ -10,6 +10,7 @@ public abstract class Stmt {
         R visitBlockStmt(Block stmt);
         R visitIfStmt(If stmt);
         R visitWhileStmt(While stmt);
+        R visitFunction(Function stmt);
     }
 
     public abstract <R> R accept(Visitor<R> visitor);
@@ -100,6 +101,23 @@ public abstract class Stmt {
         @Override
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitWhileStmt(this);
+        }
+    }
+
+    public static class Function extends Stmt {
+        public final String name;
+        public final java.util.List<String> params;
+        public final java.util.List<Stmt> body;
+
+        public Function(String name, java.util.List<String> params, java.util.List<Stmt> body) {
+            this.name = name;
+            this.params = params;
+            this.body = body;
+        }
+
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitFunction(this);
         }
     }
 }

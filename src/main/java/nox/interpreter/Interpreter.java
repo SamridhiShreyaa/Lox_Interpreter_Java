@@ -6,6 +6,7 @@ import nox.interpreter.RuntimeError;
 import nox.interpreter.Environment;
 import nox.interpreter.LoxCallable;
 import nox.interpreter.ClockFunction;
+import nox.interpreter.LoxFunction;
 
 import nox.parser.Stmt;
 import nox.parser.Expr;
@@ -37,7 +38,7 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         return null;
     }
     
-    private void executeBlock(List<Stmt> statements, Environment newEnv) {
+    public void executeBlock(List<Stmt> statements, Environment newEnv) {
         Environment previous = this.environment;
         try {
             // Switch to the new environment
@@ -126,6 +127,13 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
             value = evaluate(stmt.initializer);
         }
         environment.define(stmt.name, value);
+        return null;
+    }
+
+    @Override
+    public Void visitFunction(Stmt.Function stmt) {
+        LoxFunction function = new LoxFunction(stmt, environment);
+        environment.define(stmt.name, function);
         return null;
     }
 

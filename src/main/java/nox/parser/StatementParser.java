@@ -31,11 +31,51 @@ public class StatementParser {
         
         private Stmt declaration() {
             try {
+                if (match("fun")) return functionDeclaration();
                 if (match("var")) return varDeclaration();
                 return statement();
             } catch (RuntimeException e) {
                 throw e;
             }
+        }
+        
+        private Stmt functionDeclaration() {
+            skipWhitespace();
+            String name = parseIdentifier();
+            
+            skipWhitespace();
+            consume('(', "Expect '(' after function name.");
+            
+            java.util.List<String> parameters = new java.util.ArrayList<>();
+            skipWhitespace();
+            
+            if (peek() != ')') {
+                do {
+                    skipWhitespace();
+                    parameters.add(parseIdentifier());
+                    skipWhitespace();
+                    
+                    if (peek() == ',') {
+                        advance();
+                    }
+                } while (peek() == ',' || (peek() != ')' && Character.isJavaIdentifierStart(peek())));
+            }
+            
+            consume(')', "Expect ')' after parameters.");
+            
+            skipWhitespace();
+            consume('{', "Expect '{' before function body.");
+            
+            java.util.List<Stmt> body = new java.util.ArrayList<>();
+            while (!isAtEnd() && peek() != '}') {
+                skipWhitespaceAndComments();
+                if (peek() == '}') break;
+                body.add(declaration());
+            }
+            
+            consume('}', "Expect '}' after function body.");
+            
+            return new Stmt.Function(name, parameters, body);
         }
         
         private Stmt varDeclaration() {
@@ -302,7 +342,7 @@ public class StatementParser {
                 identifier.equals("var") || identifier.equals("if") || 
                 identifier.equals("else") || identifier.equals("while") ||
                 identifier.equals("for") || identifier.equals("and") || 
-                identifier.equals("or")) {
+                identifier.equals("or") || identifier.equals("fun")) {
                 throw new RuntimeException("Cannot use reserved word as identifier: " + identifier);
             }
             

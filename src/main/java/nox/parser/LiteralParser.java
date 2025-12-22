@@ -243,7 +243,7 @@ public class LiteralParser {
         if (s.equals("true") || s.equals("false") || s.equals("nil") || 
             s.equals("print") || s.equals("var") || s.equals("and") || 
             s.equals("or") || s.equals("if") || s.equals("else") || 
-            s.equals("while") || s.equals("for")) {
+            s.equals("while") || s.equals("for") || s.equals("fun")) {
             return false;
         }
         return true;
