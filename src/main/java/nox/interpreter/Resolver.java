@@ -103,6 +103,13 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         return null;
     }
 
+    @Override
+    public Void visitClassStmt(Stmt.Class stmt) {
+        declare(stmt.name, stmt.line);
+        define(stmt.name);
+        return null;
+    }
+
     private void resolveFunction(Stmt.Function function) {
         beginScope();
         for (String param : function.params) {

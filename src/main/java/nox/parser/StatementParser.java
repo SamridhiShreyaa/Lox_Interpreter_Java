@@ -31,12 +31,29 @@ public class StatementParser {
         
         private Stmt declaration() {
             try {
+                if (match("class")) return classDeclaration();
                 if (match("fun")) return functionDeclaration();
                 if (match("var")) return varDeclaration();
                 return statement();
             } catch (RuntimeException e) {
                 throw e;
             }
+        }
+        
+        private Stmt classDeclaration() {
+            skipWhitespace();
+            int declarationLine = line;
+            String name = parseIdentifier();
+            
+            skipWhitespace();
+            consume('{', "Expect '{' before class body.");
+            
+            // For now, classes have empty bodies
+            skipWhitespaceAndComments();
+            
+            consume('}', "Expect '}' after class body.");
+            
+            return new Stmt.Class(name, declarationLine);
         }
         
         private Stmt functionDeclaration() {
