@@ -57,8 +57,11 @@ public class StatementParser {
                     
                     if (peek() == ',') {
                         advance();
+                        skipWhitespace();
+                    } else {
+                        break;
                     }
-                } while (peek() == ',' || (peek() != ')' && Character.isJavaIdentifierStart(peek())));
+                } while (peek() != ')');
             }
             
             consume(')', "Expect ')' after parameters.");
