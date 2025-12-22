@@ -1,7 +1,5 @@
 package nox.parser;
 
-import nox.parser.Expr;
-
 public abstract class Stmt {
     public interface Visitor<R> {
         R visitPrintStmt(Print stmt);

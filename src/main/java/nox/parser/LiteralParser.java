@@ -542,7 +542,6 @@ public class LiteralParser {
         java.util.List<Object> operations = new java.util.ArrayList<>();
         int depth = 0;
         boolean inString = false;
-        int lastPos = 0;
         
         for (int i = 0; i < source.length(); i++) {
             char c = source.charAt(i);
@@ -596,7 +595,6 @@ public class LiteralParser {
         Expr expr = parseLiteral(basePart, line);
         
         // Apply operations left to right
-        int currentPos = firstOpPos;
         for (Object op : operations) {
             if (op instanceof CallOp) {
                 CallOp call = (CallOp) op;
@@ -611,7 +609,6 @@ public class LiteralParser {
                 }
                 
                 expr = new Expr.Call(expr, new Token("LEFT_PAREN", "(", null, line), arguments, line);
-                currentPos = call.end + 1;
             } else if (op instanceof DotOp) {
                 DotOp dot = (DotOp) op;
                 // Find the property name after the dot
@@ -620,7 +617,6 @@ public class LiteralParser {
                 
                 if (!propName.isEmpty() && isValidIdentifier(propName)) {
                     expr = new Expr.Get(expr, propName, line);
-                    currentPos = dot.pos + 1 + propName.length();
                 }
             }
         }

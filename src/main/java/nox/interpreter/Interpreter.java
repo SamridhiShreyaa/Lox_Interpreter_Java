@@ -4,13 +4,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
-import nox.interpreter.RuntimeError;
-import nox.interpreter.Environment;
-import nox.interpreter.LoxCallable;
-import nox.interpreter.ClockFunction;
-import nox.interpreter.LoxFunction;
-import nox.interpreter.Return;
-
 import nox.parser.Stmt;
 import nox.parser.Expr;
 import nox.parser.Token;
@@ -173,7 +166,8 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         
         Map<String, LoxFunction> methods = new HashMap<>();
         for (Stmt.Function method : stmt.methods) {
-            LoxFunction function = new LoxFunction(method, environment);
+            boolean isInitializer = method.name.equals("init");
+            LoxFunction function = new LoxFunction(method, environment, isInitializer);
             methods.put(method.name, function);
         }
         
