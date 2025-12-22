@@ -169,11 +169,12 @@ public class LiteralParser {
             return expr;
         }
 
-        // Step 4: Boolean and nil
+        // Step 4: Boolean, nil, and this
         switch (source) {
             case "true": return new Expr.Literal(true);
             case "false": return new Expr.Literal(false);
             case "nil": return new Expr.Literal(null);
+            case "this": return new Expr.This(line);
         }
 
         // Step 5: String literal
@@ -245,7 +246,7 @@ public class LiteralParser {
             s.equals("print") || s.equals("var") || s.equals("and") || 
             s.equals("or") || s.equals("if") || s.equals("else") || 
             s.equals("while") || s.equals("for") || s.equals("fun") ||
-            s.equals("return")) {
+            s.equals("return") || s.equals("this") || s.equals("class")) {
             return false;
         }
         return true;
