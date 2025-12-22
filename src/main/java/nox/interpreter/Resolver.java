@@ -15,7 +15,8 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
 
     private enum ClassType {
         NONE,
-        CLASS
+        CLASS,
+        SUBCLASS
     }
 
     private enum FunctionType {
@@ -112,6 +113,17 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
     }
 
     @Override
+    public Void visitSuperExpr(Expr.Super expr) {
+        if (currentClass == ClassType.NONE) {
+            throw new ResolverError(expr.line, "super", "Can't use 'super' outside of a class.");
+        } else if (currentClass != ClassType.SUBCLASS) {
+            throw new ResolverError(expr.line, "super", "Can't use 'super' in a class with no superclass.");
+        }
+        resolveLocal(expr, "super");
+        return null;
+    }
+
+    @Override
     public Void visitAssignExpr(Expr.Assign expr) {
         resolve(expr.value);
         resolveLocal(expr, expr.name);
@@ -135,10 +147,14 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         define(stmt.name);
 
         if (stmt.superclass != null) {
+            currentClass = ClassType.SUBCLASS;
             if (stmt.name.equals(stmt.superclass.name)) {
                 throw new ResolverError(stmt.superclass.line, stmt.superclass.name, "A class can't inherit from itself.");
             }
             resolve(stmt.superclass);
+            
+            beginScope();
+            scopes.peek().put("super", true);
         }
 
         beginScope();
@@ -153,6 +169,11 @@ public class Resolver implements Expr.Visitor<Void>, Stmt.Visitor<Void> {
         }
 
         endScope();
+        
+        if (stmt.superclass != null) {
+            endScope();
+        }
+        
         currentClass = enclosingClass;
         return null;
     }

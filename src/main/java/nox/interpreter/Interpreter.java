@@ -107,6 +107,26 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     }
 
     @Override
+    public Object visitSuperExpr(Expr.Super expr) {
+        Integer distance = locals.get(expr);
+        if (distance == null) {
+            Token token = new Token("SUPER", "super", null, expr.line);
+            throw new RuntimeError(token, "Can't use 'super' outside of a class.");
+        }
+        
+        LoxClass superclass = (LoxClass) environment.getAt(distance, "super");
+        LoxInstance object = (LoxInstance) environment.getAt(distance - 1, "this");
+        
+        LoxFunction method = superclass.findMethod(expr.method);
+        if (method == null) {
+            Token token = new Token("IDENTIFIER", expr.method, null, expr.line);
+            throw new RuntimeError(token, "Undefined property '" + expr.method + "'.");
+        }
+        
+        return method.bind(object);
+    }
+
+    @Override
     public Object visitUnaryExpr(Expr.Unary expr) {
         Object right = evaluate(expr.right);
 
@@ -173,6 +193,11 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         
         environment.define(stmt.name, null);
         
+        if (stmt.superclass != null) {
+            environment = new Environment(environment);
+            environment.define("super", superclass);
+        }
+        
         Map<String, LoxFunction> methods = new HashMap<>();
         for (Stmt.Function method : stmt.methods) {
             boolean isInitializer = method.name.equals("init");
@@ -181,6 +206,11 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         }
         
         LoxClass klass = new LoxClass(stmt.name, (LoxClass)superclass, methods);
+        
+        if (stmt.superclass != null) {
+            environment = environment.ancestor(1);
+        }
+        
         environment.assign(stmt.name, klass, stmt.line);
         return null;
     }

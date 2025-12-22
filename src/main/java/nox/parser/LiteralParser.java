@@ -169,6 +169,19 @@ public class LiteralParser {
             return expr;
         }
 
+        // Step 3.5: Super keyword (must be super.method)
+        if (source.startsWith("super.")) {
+            String methodName = source.substring(6).trim();
+            if (isValidIdentifier(methodName)) {
+                return new Expr.Super(methodName, line);
+            }
+            throw new RuntimeException("Invalid super usage: " + source);
+        }
+        
+        if (source.equals("super")) {
+            throw new RuntimeException("Expect '.' after 'super'.");
+        }
+
         // Step 4: Boolean, nil, and this
         switch (source) {
             case "true": return new Expr.Literal(true);
@@ -246,7 +259,8 @@ public class LiteralParser {
             s.equals("print") || s.equals("var") || s.equals("and") || 
             s.equals("or") || s.equals("if") || s.equals("else") || 
             s.equals("while") || s.equals("for") || s.equals("fun") ||
-            s.equals("return") || s.equals("this") || s.equals("class")) {
+            s.equals("return") || s.equals("this") || s.equals("class") ||
+            s.equals("super")) {
             return false;
         }
         return true;
