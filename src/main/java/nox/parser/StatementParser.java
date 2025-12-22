@@ -105,7 +105,8 @@ public class StatementParser {
             
             if (match("if")) return ifStatement();
             if (match("while")) return whileStatement();
-            if (match("for")) return forStatement();  // Added this line
+            if (match("for")) return forStatement();
+            if (match("return")) return returnStatement();
             if (peek() == '{') return blockStatement();
             if (match("print")) return printStatement();
             
@@ -191,6 +192,22 @@ public class StatementParser {
             Expr expression = LiteralParser.parseLiteral(expr, exprLine);
             consume(';', "Expect ';' after expression.");
             return new Stmt.Expression(expression);
+        }
+        
+        private Stmt returnStatement() {
+            int returnLine = line;
+            skipWhitespace();
+            
+            Expr value = null;
+            if (peek() != ';') {
+                String expr = parseExpression();
+                if (!expr.isEmpty()) {
+                    value = LiteralParser.parseLiteral(expr, returnLine);
+                }
+            }
+            
+            consume(';', "Expect ';' after return value.");
+            return new Stmt.Return(value, returnLine);
         }
         
         private Stmt forStatement() {
@@ -345,7 +362,8 @@ public class StatementParser {
                 identifier.equals("var") || identifier.equals("if") || 
                 identifier.equals("else") || identifier.equals("while") ||
                 identifier.equals("for") || identifier.equals("and") || 
-                identifier.equals("or") || identifier.equals("fun")) {
+                identifier.equals("or") || identifier.equals("fun") ||
+                identifier.equals("return")) {
                 throw new RuntimeException("Cannot use reserved word as identifier: " + identifier);
             }
             

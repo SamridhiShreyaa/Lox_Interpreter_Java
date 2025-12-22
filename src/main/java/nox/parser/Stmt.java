@@ -11,6 +11,7 @@ public abstract class Stmt {
         R visitIfStmt(If stmt);
         R visitWhileStmt(While stmt);
         R visitFunction(Function stmt);
+        R visitReturnStmt(Return stmt);
     }
 
     public abstract <R> R accept(Visitor<R> visitor);
@@ -118,6 +119,21 @@ public abstract class Stmt {
         @Override
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitFunction(this);
+        }
+    }
+
+    public static class Return extends Stmt {
+        public final Expr value; // can be null
+        public final int line;
+
+        public Return(Expr value, int line) {
+            this.value = value;
+            this.line = line;
+        }
+
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitReturnStmt(this);
         }
     }
 }

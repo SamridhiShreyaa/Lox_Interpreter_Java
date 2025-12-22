@@ -27,8 +27,12 @@ public class LoxFunction implements LoxCallable {
         }
 
         // Execute the function body
-        interpreter.executeBlock(declaration.body, environment);
-        return null;
+        try {
+            interpreter.executeBlock(declaration.body, environment);
+        } catch (Return returnValue) {
+            return returnValue.value;
+        }
+        return null; // If no return statement, return null
     }
 
     @Override

@@ -7,6 +7,7 @@ import nox.interpreter.Environment;
 import nox.interpreter.LoxCallable;
 import nox.interpreter.ClockFunction;
 import nox.interpreter.LoxFunction;
+import nox.interpreter.Return;
 
 import nox.parser.Stmt;
 import nox.parser.Expr;
@@ -137,6 +138,15 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
         return null;
     }
 
+    @Override
+    public Void visitReturnStmt(Stmt.Return stmt) {
+        Object value = null;
+        if (stmt.value != null) {
+            value = evaluate(stmt.value);
+        }
+        throw new Return(value);
+    }
+    
     @Override
     public Object visitLogicalExpr(Expr.Logical expr) {
         Object left = evaluate(expr.left);
