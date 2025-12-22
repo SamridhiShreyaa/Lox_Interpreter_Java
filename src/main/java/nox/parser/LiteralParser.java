@@ -177,10 +177,6 @@ public class LiteralParser {
             }
             throw new RuntimeException("Invalid super usage: " + source);
         }
-        
-        if (source.equals("super")) {
-            throw new RuntimeException("Expect '.' after 'super'.");
-        }
 
         // Step 4: Boolean, nil, and this
         switch (source) {
@@ -603,6 +599,52 @@ public class LiteralParser {
         String basePart = source.substring(0, firstOpPos).trim();
         if (basePart.isEmpty()) {
             return null;
+        }
+        
+        // Special handling for 'super' - must be followed by a dot
+        if (basePart.equals("super")) {
+            if (operations.isEmpty() || !(operations.get(0) instanceof DotOp)) {
+                throw new RuntimeException("Expect '.' after 'super'.");
+            }
+            // Get the first dot operation
+            DotOp firstDot = (DotOp) operations.get(0);
+            int nextOpPos = findNextOpPosition(operations, firstDot, source.length());
+            String methodName = source.substring(firstDot.pos + 1, nextOpPos).trim();
+            
+            if (!isValidIdentifier(methodName)) {
+                throw new RuntimeException("Invalid method name after 'super': " + methodName);
+            }
+            
+            Expr expr = new Expr.Super(methodName, line);
+            
+            // Apply remaining operations (skip the first dot since we already handled it)
+            for (int i = 1; i < operations.size(); i++) {
+                Object op = operations.get(i);
+                if (op instanceof CallOp) {
+                    CallOp call = (CallOp) op;
+                    String argsStr = source.substring(call.start + 1, call.end).trim();
+                    java.util.List<Expr> arguments = new java.util.ArrayList<>();
+                    
+                    if (!argsStr.isEmpty()) {
+                        java.util.List<String> argStrings = splitArguments(argsStr);
+                        for (String argStr : argStrings) {
+                            arguments.add(parseLiteral(argStr.trim(), line));
+                        }
+                    }
+                    
+                    expr = new Expr.Call(expr, new Token("LEFT_PAREN", "(", null, line), arguments, line);
+                } else if (op instanceof DotOp) {
+                    DotOp dot = (DotOp) op;
+                    int nextPos = findNextOpPosition(operations, dot, source.length());
+                    String propName = source.substring(dot.pos + 1, nextPos).trim();
+                    
+                    if (!propName.isEmpty() && isValidIdentifier(propName)) {
+                        expr = new Expr.Get(expr, propName, line);
+                    }
+                }
+            }
+            
+            return expr;
         }
         
         // Parse base recursively
