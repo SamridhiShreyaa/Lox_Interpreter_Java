@@ -536,42 +536,154 @@ public class LiteralParser {
 
     // Try to parse function calls and property access, handling chains like obj.prop.foo()
     private static Expr tryParseCallOrProperty(String source, int line) {
-        // First try the original call parsing
-        Expr callExpr = tryParseCall(source, line);
-        if (callExpr != null) {
-            return callExpr;
-        }
+        // Parse left to right: find base expression, then apply calls and property access
         
-        // Check for property access (dot notation)
-        // Find the rightmost dot that's not inside parentheses or strings
-        int dotIndex = findPropertyAccessDot(source);
-        if (dotIndex > 0) {
-            String objectPart = source.substring(0, dotIndex).trim();
-            String propertyPart = source.substring(dotIndex + 1).trim();
+        // First, find all call sites and dots at the top level
+        java.util.List<Object> operations = new java.util.ArrayList<>();
+        int depth = 0;
+        boolean inString = false;
+        int lastPos = 0;
+        
+        for (int i = 0; i < source.length(); i++) {
+            char c = source.charAt(i);
             
-            // Property name should be a valid identifier or could have more chaining
-            if (!propertyPart.isEmpty()) {
-                // Check if propertyPart is a simple identifier
-                if (isValidIdentifier(propertyPart)) {
-                    Expr object = parseLiteral(objectPart, line);
-                    return new Expr.Get(object, propertyPart, line);
-                }
-                // Check if propertyPart has method call like prop()
-                else if (propertyPart.contains("(")) {
-                    // Parse object.method() - method is a property access followed by a call
-                    Expr object = parseLiteral(objectPart, line);
-                    Expr property = tryParseCallOrProperty(propertyPart, line);
-                    if (property != null && property instanceof Expr.Call) {
-                        // Replace the callee of the call with a Get expression
-                        Expr.Call call = (Expr.Call) property;
-                        Expr getExpr = new Expr.Get(object, extractCallableName(call.callee), line);
-                        return new Expr.Call(getExpr, call.paren, call.arguments, line);
+            if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
+                inString = !inString;
+            }
+            
+            if (!inString) {
+                if (c == '(') {
+                    if (depth == 0) {
+                        // Find matching close paren
+                        int closeIdx = findMatchingParen(source, i);
+                        if (closeIdx > 0) {
+                            operations.add(new CallOp(i, closeIdx));
+                        }
+                    }
+                    depth++;
+                } else if (c == ')') {
+                    depth--;
+                } else if (c == '.' && depth == 0) {
+                    // Check it's not a number
+                    if (i > 0 && i < source.length() - 1) {
+                        char before = source.charAt(i - 1);
+                        char after = source.charAt(i + 1);
+                        if (!Character.isDigit(before) || !Character.isDigit(after)) {
+                            operations.add(new DotOp(i));
+                        }
                     }
                 }
             }
         }
         
-        return null;
+        if (operations.isEmpty()) {
+            return null;
+        }
+        
+        // Find the base expression (before the first operation)
+        int firstOpPos = getFirstOpPosition(operations);
+        if (firstOpPos <= 0) {
+            return null;
+        }
+        
+        String basePart = source.substring(0, firstOpPos).trim();
+        if (basePart.isEmpty()) {
+            return null;
+        }
+        
+        // Parse base recursively
+        Expr expr = parseLiteral(basePart, line);
+        
+        // Apply operations left to right
+        int currentPos = firstOpPos;
+        for (Object op : operations) {
+            if (op instanceof CallOp) {
+                CallOp call = (CallOp) op;
+                String argsStr = source.substring(call.start + 1, call.end).trim();
+                java.util.List<Expr> arguments = new java.util.ArrayList<>();
+                
+                if (!argsStr.isEmpty()) {
+                    java.util.List<String> argStrings = splitArguments(argsStr);
+                    for (String argStr : argStrings) {
+                        arguments.add(parseLiteral(argStr.trim(), line));
+                    }
+                }
+                
+                expr = new Expr.Call(expr, new Token("LEFT_PAREN", "(", null, line), arguments, line);
+                currentPos = call.end + 1;
+            } else if (op instanceof DotOp) {
+                DotOp dot = (DotOp) op;
+                // Find the property name after the dot
+                int nextOpPos = findNextOpPosition(operations, dot);
+                String propName = source.substring(dot.pos + 1, nextOpPos).trim();
+                
+                if (!propName.isEmpty() && isValidIdentifier(propName)) {
+                    expr = new Expr.Get(expr, propName, line);
+                    currentPos = dot.pos + 1 + propName.length();
+                }
+            }
+        }
+        
+        return expr;
+    }
+    
+    private static class CallOp {
+        int start, end;
+        CallOp(int start, int end) { this.start = start; this.end = end; }
+    }
+    
+    private static class DotOp {
+        int pos;
+        DotOp(int pos) { this.pos = pos; }
+    }
+    
+    private static int getFirstOpPosition(java.util.List<Object> operations) {
+        if (operations.isEmpty()) return -1;
+        Object first = operations.get(0);
+        if (first instanceof CallOp) return ((CallOp) first).start;
+        if (first instanceof DotOp) return ((DotOp) first).pos;
+        return -1;
+    }
+    
+    private static int findNextOpPosition(java.util.List<Object> operations, DotOp current) {
+        int currentIdx = -1;
+        for (int i = 0; i < operations.size(); i++) {
+            if (operations.get(i) instanceof DotOp && ((DotOp)operations.get(i)).pos == current.pos) {
+                currentIdx = i;
+                break;
+            }
+        }
+        
+        if (currentIdx == -1 || currentIdx + 1 >= operations.size()) {
+            return Integer.MAX_VALUE;
+        }
+        
+        Object next = operations.get(currentIdx + 1);
+        if (next instanceof CallOp) return ((CallOp) next).start;
+        if (next instanceof DotOp) return ((DotOp) next).pos;
+        return Integer.MAX_VALUE;
+    }
+    
+    private static int findMatchingParen(String source, int openIdx) {
+        int depth = 1;
+        boolean inString = false;
+        
+        for (int i = openIdx + 1; i < source.length(); i++) {
+            char c = source.charAt(i);
+            
+            if (c == '"' && (i == 0 || source.charAt(i-1) != '\\')) {
+                inString = !inString;
+            }
+            
+            if (!inString) {
+                if (c == '(') depth++;
+                else if (c == ')') {
+                    depth--;
+                    if (depth == 0) return i;
+                }
+            }
+        }
+        return -1;
     }
 
     // Find the position of a property access dot (.) that's not inside parentheses or strings
