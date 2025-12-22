@@ -553,8 +553,9 @@ public class LiteralParser {
             
             if (!inString) {
                 if (c == '(') {
-                    if (depth == 0) {
+                    if (depth == 0 && i > 0) {
                         // Find matching close paren
+                        // Only treat as call if not at start (grouping parens start at 0)
                         int closeIdx = findMatchingParen(source, i);
                         if (closeIdx > 0) {
                             operations.add(new CallOp(i, closeIdx));
