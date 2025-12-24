@@ -227,8 +227,18 @@ public class LiteralParser {
                         if (i - op.length() + 1 >= 0 && source.substring(i - op.length() + 1, i + 1).equals(op)) {
                             if ((op.equals("+") || op.equals("-")) && (i - op.length() + 1) == 0)
                                 continue;
-                            if ((op.equals("-")) && i > 0 && isOperatorChar(source.charAt(i - 1)))
-                                continue;
+                            // For minus, check if it's actually a unary operator
+                            if (op.equals("-")) {
+                                // Look back to find non-whitespace character
+                                int checkPos = i - 1;
+                                while (checkPos >= 0 && Character.isWhitespace(source.charAt(checkPos))) {
+                                    checkPos--;
+                                }
+                                // If preceded by an operator or nothing, it's unary
+                                if (checkPos < 0 || isOperatorChar(source.charAt(checkPos))) {
+                                    continue;
+                                }
+                            }
                             return i - op.length() + 1;
                         }
                     }
