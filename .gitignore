@@ -1,3 +1,25 @@
+# Compiled class files
+*.class
 *.jar
 target/
+
+# IDE settings
 .idea/
+.vscode/
+*.iml
+
+# Build outputs
+build/
+out/
+
+# Test files
+test.lox
+example.lox
+*.lox
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log

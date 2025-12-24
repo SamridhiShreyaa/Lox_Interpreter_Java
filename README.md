@@ -1,50 +1,208 @@
-[![progress-banner](https://backend.codecrafters.io/progress/interpreter/5444e894-3fff-40fb-aaf2-12b3da6af004)](https://app.codecrafters.io/users/codecrafters-bot?r=2qF)
+# Lox Interpreter (Java)
 
-This is a starting point for Java solutions to the
-["Build your own Interpreter" Challenge](https://app.codecrafters.io/courses/interpreter/overview).
+A complete **Java implementation of the Lox programming language**, built by following *Crafting Interpreters* and implemented as part of the **CodeCrafters Interpreter Challenge**.
 
-This challenge follows the book
-[Crafting Interpreters](https://craftinginterpreters.com/) by Robert Nystrom.
+This project implements lexing, parsing, static resolution, and execution for the full Lox language, including functions, closures, classes, inheritance, and native functions.
 
-In this challenge you'll build an interpreter for
-[Lox](https://craftinginterpreters.com/the-lox-language.html), a simple
-scripting language. Along the way, you'll learn about tokenization, ASTs,
-tree-walk interpreters and more.
+---
 
-Before starting this challenge, make sure you've read the "Welcome" part of the
-book that contains these chapters:
+## Features
 
-- [Introduction](https://craftinginterpreters.com/introduction.html) (chapter 1)
-- [A Map of the Territory](https://craftinginterpreters.com/a-map-of-the-territory.html)
-  (chapter 2)
-- [The Lox Language](https://craftinginterpreters.com/the-lox-language.html)
-  (chapter 3)
+### Language Support
 
-These chapters don't involve writing code, so they won't be covered in this
-challenge. This challenge will start from chapter 4,
-[Scanning](https://craftinginterpreters.com/scanning.html).
+* Data types: numbers, strings, booleans, `nil`
+* Expressions: arithmetic, comparison, equality, logical operators
+* Variables: lexical scoping, assignment, shadowing
+* Control flow: `if`, `else`, `while`, `for`
+* Functions: first-class functions, closures, recursion
+* Classes and object-oriented programming:
 
-**Note**: If you're viewing this repo on GitHub, head over to
-[codecrafters.io](https://codecrafters.io) to try the challenge.
+  * Constructors (`init`)
+  * Instance methods and properties
+  * Single inheritance using `super`
+  * `this` binding
+* Native functions: `clock()`
 
-# Passing the first stage
+### Interpreter Internals
 
-The entry point for your program is in `src/main/java/Main.java`. Study and
-uncomment the relevant code, and push your changes to pass the first stage:
+* Tree-walk interpreter
+* Recursive-descent parser
+* Static scope resolution (two-pass execution)
+* Visitor pattern for AST traversal
+* Runtime error handling with defined exit codes
 
-```sh
-git commit -am "pass 1st stage" # any msg
-git push origin master
+---
+
+## Tech Stack
+
+* Language: Java 11+
+* Build tool: Maven
+* Architecture: AST with Visitor pattern
+* Platform: CodeCrafters
+
+---
+
+## Project Structure
+
+```
+codecrafters-interpreter-java/
+├── pom.xml
+├── codecrafters.yml
+├── your_program.sh
+└── src/main/java/nox/
+    ├── Main.java
+    ├── parser/
+    │   ├── Token.java
+    │   ├── Parser.java
+    │   ├── Expr.java
+    │   ├── Stmt.java
+    │   ├── LiteralParser.java
+    │   ├── StatementParser.java
+    │   └── AstPrinter.java
+    └── interpreter/
+        ├── Interpreter.java
+        ├── Resolver.java
+        ├── Environment.java
+        ├── LoxCallable.java
+        ├── LoxFunction.java
+        ├── LoxClass.java
+        ├── LoxInstance.java
+        ├── ClockFunction.java
+        ├── RuntimeError.java
+        └── ResolverError.java
 ```
 
-Time to move on to the next stage!
+---
 
-# Stage 2 & beyond
+## Running the Interpreter
 
-Note: This section is for stages 2 and beyond.
+### Prerequisites
 
-1. Ensure you have `mvn` installed locally
-2. Run `./your_program.sh` to run your program, which is implemented in
-   `src/main/java/Main.java`.
-3. Commit your changes and run `git push origin master` to submit your solution
-   to CodeCrafters. Test output will be streamed to your terminal.
+* Java 11 or newer
+* Maven
+
+### Build
+
+```bash
+mvn clean package
+```
+
+### Commands
+
+#### Tokenize (Lexer)
+
+```bash
+./your_program.sh tokenize file.lox
+```
+
+#### Parse (AST)
+
+```bash
+./your_program.sh parse file.lox
+```
+
+#### Evaluate Expression
+
+```bash
+./your_program.sh evaluate file.lox
+```
+
+#### Run Full Program
+
+```bash
+./your_program.sh run file.lox
+```
+
+---
+
+## Example
+
+### Lox Program
+
+```lox
+class Counter {
+  init() {
+    this.value = 0;
+  }
+
+  inc() {
+    this.value = this.value + 1;
+    return this.value;
+  }
+}
+
+var c = Counter();
+print c.inc();
+print c.inc();
+```
+
+### Output
+
+```
+1
+2
+```
+
+---
+
+## Interpreter Design
+
+### Execution Pipeline
+
+1. Lexing: source code to tokens
+2. Parsing: tokens to AST
+3. Resolution: static scope binding
+4. Interpretation: AST execution
+
+### Two-Pass Design
+
+* Ensures correct lexical scoping
+* Enables constant-time variable lookup
+* Detects invalid use of `return`, `this`, and `super` before execution
+
+---
+
+## Error Handling
+
+| Error Type                   | Exit Code |
+| ---------------------------- | --------- |
+| Syntax and resolution errors | 65        |
+| Runtime errors               | 70        |
+
+Handled cases include:
+
+* Undefined variables
+* Invalid inheritance
+* Incorrect function arity
+* Type mismatches
+* Invalid property access
+
+---
+
+## Grammar (EBNF)
+
+```ebnf
+program        → declaration* EOF ;
+declaration    → classDecl | funDecl | varDecl | statement ;
+classDecl      → "class" IDENTIFIER ( "<" IDENTIFIER )? "{" function* "}" ;
+funDecl        → "fun" function ;
+function       → IDENTIFIER "(" parameters? ")" block ;
+statement      → exprStmt | ifStmt | whileStmt | forStmt | printStmt | returnStmt | block ;
+expression     → assignment ;
+assignment     → IDENTIFIER "=" assignment | logic_or ;
+```
+
+---
+
+## References
+
+* Crafting Interpreters — Robert Nystrom
+* CodeCrafters Interpreter Challenge
+  [https://app.codecrafters.io/courses/interpreter/overview](https://app.codecrafters.io/courses/interpreter/overview)
+
+---
+
+## License
+
+Educational project created for learning language design and interpreter implementation.
+
