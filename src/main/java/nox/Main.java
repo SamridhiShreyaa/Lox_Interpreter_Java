@@ -67,6 +67,17 @@ public class Main {
                 }
             }
 
+            else if (command.equals("parse")) {
+                try {
+                    Expr expr = LiteralParser.parseLiteral(fileContents.trim());
+                    AstPrinter printer = new AstPrinter();
+                    System.out.println(printer.print(expr));
+                    System.exit(0);
+                } catch (RuntimeException e) {
+                    System.err.println("Syntax error: " + e.getMessage());
+                    System.exit(65);
+                }
+            }
             else if (command.equals("run")) {
                 Interpreter interpreter = new Interpreter();
                 try {
