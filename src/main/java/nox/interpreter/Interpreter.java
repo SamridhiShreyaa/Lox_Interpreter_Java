@@ -87,6 +87,11 @@ public class Interpreter implements Expr.Visitor<Object>, Stmt.Visitor<Void> {
     }
 
     @Override
+    public Object visitGroupingExpr(Expr.Grouping expr) {
+        return evaluate(expr.expression);
+    }
+
+    @Override
     public Object visitVariableExpr(Expr.Variable expr) {
         Integer distance = locals.get(expr);
         if (distance != null) {

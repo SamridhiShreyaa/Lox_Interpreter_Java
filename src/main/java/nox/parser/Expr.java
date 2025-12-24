@@ -5,6 +5,7 @@ public abstract class Expr {
         R visitBinaryExpr(Binary expr);
         R visitUnaryExpr(Unary expr);
         R visitLiteralExpr(Literal expr);
+        R visitGroupingExpr(Grouping expr);
         R visitVariableExpr(Variable expr);
         R visitAssignExpr(Assign expr);
         R visitLogicalExpr(Logical expr);
@@ -57,6 +58,19 @@ public abstract class Expr {
         @Override
         public <R> R accept(Visitor<R> visitor) {
             return visitor.visitLiteralExpr(this);
+        }
+    }
+
+    public static class Grouping extends Expr {
+        public final Expr expression;
+
+        public Grouping(Expr expression) {
+            this.expression = expression;
+        }
+
+        @Override
+        public <R> R accept(Visitor<R> visitor) {
+            return visitor.visitGroupingExpr(this);
         }
     }
 

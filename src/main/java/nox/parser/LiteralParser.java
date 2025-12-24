@@ -12,9 +12,11 @@ public class LiteralParser {
             throw new RuntimeException("Cannot parse empty expression.");
         }
 
-        // Remove outermost parentheses only if they wrap the full expression
-        while (isWrappedInParens(source)) {
-            source = source.substring(1, source.length() - 1).trim();
+        // Check for grouping parentheses and create Grouping expression
+        if (isWrappedInParens(source)) {
+            String inner = source.substring(1, source.length() - 1).trim();
+            Expr innerExpr = parseLiteral(inner, line);
+            return new Expr.Grouping(innerExpr);
         }
 
         // Check for assignment (right-associative, lowest precedence)
